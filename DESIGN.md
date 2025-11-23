@@ -17,6 +17,51 @@ Cairns are tied to their creator's DID, not independent entities.
 - Cairn has provenance (you know who created it)
 - Uses existing ATProto identity infrastructure
 
+## Reference Templates vs Protocol Types
+
+**Philosophy:** Cairn types are NOT hardcoded into the protocol. The system is designed for extensibility and creativity.
+
+**Protocol Level (Flexible):**
+- The `type` field in `com.cairn.definition` is a free-form string
+- The `content` field in `com.cairn.interaction` is `"type": "unknown"` (any valid JSON)
+- Anyone can create custom types with custom content schemas
+- No protocol-level restrictions on what a cairn can be
+
+**Reference Templates (Opinionated Guidance):**
+We provide standard reference templates as starting points:
+
+1. **Prayer Template** - Private contemplative space for prayer/intention
+   - Suggested content: optional intention text, timestamp
+   - Privacy default: Private (no visitor tracking)
+   - Recommended tracking: Optional anonymous counting only
+
+2. **Memorial Template** - Public remembrance wall for leaving messages
+   - Suggested content: message, inMemoryOf, relationship, timestamp
+   - Privacy default: Public tracking (identity + content visible)
+   - Recommended tracking: Public or semi-public
+
+3. **Offering Template** - Add to a collective pile/shrine (digital offering)
+   - Suggested content: offeringType, optional note, timestamp
+   - Privacy default: Anonymous tracking (count visible, not identity)
+   - Recommended tracking: Anonymous counting to show pile size
+
+4. **Witness/Counter Template** - Mark presence, "I was here"
+   - Suggested content: timestamp only
+   - Privacy default: Anonymous tracking (total count visible)
+   - Recommended tracking: Count only, no identity
+
+5. **Guestbook Template** - Sign in and leave a casual message
+   - Suggested content: message, timestamp
+   - Privacy default: Semi-public (identity + preview visible)
+   - Recommended tracking: Identity tracking encouraged
+
+**Key Points:**
+- Templates are just suggestions, not requirements
+- Canonical viewer provides built-in rendering for templates
+- Custom types fall back to generic rendering or use custom viewers
+- Templates can evolve over time without protocol changes
+- Creators can customize templates or invent entirely new patterns
+
 ## Privacy, Transparency, and Consent
 
 **Core Principle:** Cairn is built with privacy, transparency, and informed consent as fundamental values. Every interaction must be clear about what data is collected, where it's stored, and who can access it.

@@ -4,8 +4,8 @@ This document outlines all the design decisions that need to be made before impl
 
 ## Status: In Progress
 
-- [ ] 1. Define Standard Cairn Types
-- [ ] 2. Design Content Schemas for Each Type
+- [x] 1. Define Standard Cairn Types (Reference Templates)
+- [ ] 2. Design Content Schemas for Each Reference Template
 - [ ] 3. Finalize Blessing/Charm Mechanism
 - [ ] 4. Design Visitor Tracking Configurations
 - [ ] 5. Define OAuth Scopes and Permissions
@@ -19,7 +19,7 @@ This document outlines all the design decisions that need to be made before impl
 
 ---
 
-## 1. Define Standard Cairn Types
+## 1. Define Standard Cairn Types (Reference Templates) ✅
 
 **Purpose:** Establish the 3-5 core cairn types that will be supported out of the box.
 
@@ -32,10 +32,18 @@ This document outlines all the design decisions that need to be made before impl
 - What metaphors/language do we use for each type?
 
 **Decisions:**
-- [ ] List of standard types
-- [ ] Purpose statement for each
-- [ ] Default privacy level for each
-- [ ] User interaction model for each
+- [x] **Philosophy:** Types are NOT hardcoded into protocol - reference templates only
+- [x] **Five Standard Reference Templates:**
+  1. **Prayer** - Private contemplative space (no tracking default)
+  2. **Memorial** - Public remembrance wall (public tracking default)
+  3. **Offering** - Collective pile/shrine (anonymous tracking default)
+  4. **Witness/Counter** - Anonymous "I was here" (count only)
+  5. **Guestbook** - Casual messages with identity (semi-public default)
+- [x] **Flexibility:** Anyone can create custom types with custom schemas
+- [x] **Viewer Support:** Canonical viewer renders templates, falls back for custom types
+- [x] **Evolution:** Templates can change over time without protocol changes
+
+**See:** DESIGN.md section "Reference Templates vs Protocol Types" for full details
 
 ---
 
