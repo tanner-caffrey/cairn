@@ -5,7 +5,7 @@ This document outlines all the design decisions that need to be made before impl
 ## Status: In Progress
 
 - [x] 1. Define Standard Cairn Types (Reference Templates)
-- [ ] 2. Design Content Schemas for Each Reference Template
+- [x] 2. Design Content Schemas for Each Reference Template
 - [ ] 3. Finalize Blessing/Charm Mechanism
 - [ ] 4. Design Visitor Tracking Configurations
 - [ ] 5. Define OAuth Scopes and Permissions
@@ -47,7 +47,7 @@ This document outlines all the design decisions that need to be made before impl
 
 ---
 
-## 2. Design Content Schemas for Each Standard Cairn Type
+## 2. Design Content Schemas for Each Reference Template ✅
 
 **Purpose:** Define the exact data structure of interaction content for each cairn type.
 
@@ -72,10 +72,20 @@ This document outlines all the design decisions that need to be made before impl
 - Should there be shared base fields across all types?
 
 **Decisions:**
-- [ ] JSON schema for each standard type's content
-- [ ] Validation rules (maxLength, required fields, etc.)
-- [ ] Versioning strategy
-- [ ] Example content for each type
+- [x] **Include `$type` and `$version` in all content schemas** for identification and evolution
+- [x] **Character limits:**
+  - Prayer intention: 0-500 chars (optional)
+  - Memorial message: 10-1000 chars (required)
+  - Memorial inMemoryOf: 0-100 chars (optional)
+  - Memorial relationship: 0-50 chars (optional)
+  - Offering note: 0-200 chars (optional)
+  - Guestbook message: 10-500 chars (required)
+- [x] **Timestamp format:** ISO 8601 datetime (ATProto standard)
+- [x] **No additional fields** - Keep schemas minimal (no locale, attachments, tags)
+- [x] **Common offeringType values:** "flower", "candle", "stone", "incense", "water" (or custom)
+- [x] **Validation rules documented** in DESIGN.md for each template
+
+**See:** DESIGN.md section "Reference Templates vs Protocol Types" for complete schemas
 
 ---
 

@@ -31,29 +31,77 @@ Cairns are tied to their creator's DID, not independent entities.
 We provide standard reference templates as starting points:
 
 1. **Prayer Template** - Private contemplative space for prayer/intention
-   - Suggested content: optional intention text, timestamp
    - Privacy default: Private (no visitor tracking)
    - Recommended tracking: Optional anonymous counting only
+   - Content schema:
+     ```typescript
+     {
+       "$type": "com.cairn.templates.prayer",
+       "$version": 1,
+       "intention"?: string,      // Optional, 0-500 chars
+       "timestamp": string        // ISO 8601 datetime
+     }
+     ```
 
 2. **Memorial Template** - Public remembrance wall for leaving messages
-   - Suggested content: message, inMemoryOf, relationship, timestamp
    - Privacy default: Public tracking (identity + content visible)
    - Recommended tracking: Public or semi-public
+   - Content schema:
+     ```typescript
+     {
+       "$type": "com.cairn.templates.memorial",
+       "$version": 1,
+       "message": string,         // Required, 10-1000 chars
+       "inMemoryOf"?: string,     // Optional, 0-100 chars
+       "relationship"?: string,   // Optional, 0-50 chars
+       "timestamp": string        // ISO 8601 datetime
+     }
+     ```
 
 3. **Offering Template** - Add to a collective pile/shrine (digital offering)
-   - Suggested content: offeringType, optional note, timestamp
    - Privacy default: Anonymous tracking (count visible, not identity)
    - Recommended tracking: Anonymous counting to show pile size
+   - Content schema:
+     ```typescript
+     {
+       "$type": "com.cairn.templates.offering",
+       "$version": 1,
+       "offeringType": string,    // Required: "flower", "candle", "stone", etc.
+       "note"?: string,           // Optional, 0-200 chars
+       "timestamp": string        // ISO 8601 datetime
+     }
+     ```
 
 4. **Witness/Counter Template** - Mark presence, "I was here"
-   - Suggested content: timestamp only
    - Privacy default: Anonymous tracking (total count visible)
    - Recommended tracking: Count only, no identity
+   - Content schema:
+     ```typescript
+     {
+       "$type": "com.cairn.templates.witness",
+       "$version": 1,
+       "timestamp": string        // ISO 8601 datetime
+     }
+     ```
 
 5. **Guestbook Template** - Sign in and leave a casual message
-   - Suggested content: message, timestamp
    - Privacy default: Semi-public (identity + preview visible)
    - Recommended tracking: Identity tracking encouraged
+   - Content schema:
+     ```typescript
+     {
+       "$type": "com.cairn.templates.guestbook",
+       "$version": 1,
+       "message": string,         // Required, 10-500 chars
+       "timestamp": string        // ISO 8601 datetime
+     }
+     ```
+
+**Content Schema Conventions:**
+- All templates include `$type` and `$version` for identification and evolution
+- Timestamps use ISO 8601 datetime format (ATProto standard)
+- Character limits balance expressiveness with data minimization
+- Optional fields marked with `?` TypeScript notation
 
 **Key Points:**
 - Templates are just suggestions, not requirements
