@@ -110,6 +110,49 @@ We provide standard reference templates as starting points:
 - Templates can evolve over time without protocol changes
 - Creators can customize templates or invent entirely new patterns
 
+## Blessing/Charm Mechanism
+
+**Philosophy:** A blessing is like "a charm you carry around" - a spiritual gift from the last cairn you visited.
+
+### How Blessings Work
+
+**Creator Side:**
+- Cairns optionally offer a blessing via `blessing` config in `com.cairn.definition`
+- Creator defines: title (e.g., "Blessing of Peace"), text message, optional imagery
+- Not all cairns need to offer blessings - it's entirely optional
+- Reference templates suggest defaults but creators always decide
+
+**Visitor Side:**
+- When visiting a cairn with blessings enabled, visitor sees acceptance UI
+- **Explicit acceptance required** - visitor must actively choose to receive
+- If accepted:
+  - Blessing added to `com.cairn.blessing.history` (growing collection)
+  - `com.cairn.blessing` (current) updated to point to new blessing
+- If declined: no blessing records created
+
+**Data Structure:**
+- `com.cairn.blessing.history` - TID-based collection containing all received blessings
+- `com.cairn.blessing` - Single "self" record pointing to current blessing in history
+- Avoids data duplication via pointer pattern
+
+**Relationship to Interactions:**
+- Blessings are **independent** of interactions (separate concerns)
+- Typically received together (interact + receive blessing)
+- But could receive blessing without interacting, or interact without blessing
+- Creator controls both behaviors independently
+
+**Visibility:**
+- ATProto repos are public by default
+- Blessings visible to anyone who queries the visitor's repo
+- Visitors aware of this via consent disclosure
+
+**Template Recommendations:**
+- Prayer cairns: Usually offer blessings (spiritual guidance)
+- Memorial cairns: May or may not offer blessings (creator's choice)
+- Offering cairns: Often offer blessings (acknowledgment of contribution)
+- Witness cairns: May offer simple blessing (validation of presence)
+- Guestbook cairns: Typically don't offer blessings (casual interaction)
+
 ## Privacy, Transparency, and Consent
 
 **Core Principle:** Cairn is built with privacy, transparency, and informed consent as fundamental values. Every interaction must be clear about what data is collected, where it's stored, and who can access it.
@@ -264,6 +307,10 @@ This dual-authorization ensures both parties consent to the data flow.
             "type": "ref",
             "ref": "#visitorTrackingConfig"
           },
+          "blessing": {
+            "type": "ref",
+            "ref": "#blessingConfig"
+          },
           "createdAt": {
             "type": "string",
             "format": "datetime"
@@ -287,6 +334,30 @@ This dual-authorization ensures both parties consent to the data flow.
           "type": "string",
           "enum": ["private", "creator-only", "public"],
           "description": "Who can view visitor records"
+        }
+      }
+    },
+    "blessingConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this cairn offers a blessing to visitors"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Title of the blessing (e.g., 'Blessing of Peace')"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "The blessing message bestowed upon visitors"
+        },
+        "imagery": {
+          "type": "blob",
+          "accept": ["image/*"],
+          "description": "Optional image associated with the blessing"
         }
       }
     }
@@ -341,7 +412,61 @@ This dual-authorization ensures both parties consent to the data flow.
 - Uses ATProto strong references (at-uri) to reference cairns
 - Content is flexible per cairn type
 
-### com.cairn.blessing (User's Repo - Current)
+### com.cairn.blessing.history (User's Repo - History Collection)
+```json
+{
+  "lexicon": 1,
+  "id": "com.cairn.blessing.history",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["cairn", "blessing", "receivedAt"],
+        "properties": {
+          "cairn": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "Reference to the cairn that granted this blessing"
+          },
+          "blessing": {
+            "type": "object",
+            "required": ["title", "text"],
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "imagery": {
+                "type": "blob",
+                "accept": ["image/*"]
+              }
+            },
+            "description": "The actual blessing content from the cairn's definition"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "datetime"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+**Key Points:**
+- TID-based collection that grows over time
+- Contains the actual blessing data (title, text, optional imagery)
+- Each record represents a blessing received from a cairn
+- Maintains complete history of all blessings received
+
+### com.cairn.blessing (User's Repo - Current Pointer)
 ```json
 {
   "lexicon": 1,
@@ -352,16 +477,14 @@ This dual-authorization ensures both parties consent to the data flow.
       "key": "literal:self",
       "record": {
         "type": "object",
-        "required": ["cairn", "receivedAt"],
+        "required": ["currentBlessing", "updatedAt"],
         "properties": {
-          "cairn": {
+          "currentBlessing": {
             "type": "string",
-            "format": "at-uri"
+            "format": "at-uri",
+            "description": "Strong ref to current blessing in history: at://my.did/com.cairn.blessing.history/tid"
           },
-          "content": {
-            "type": "unknown"
-          },
-          "receivedAt": {
+          "updatedAt": {
             "type": "string",
             "format": "datetime"
           }
@@ -374,44 +497,9 @@ This dual-authorization ensures both parties consent to the data flow.
 
 **Key Points:**
 - Single record with fixed rkey "self"
-- Represents the current blessing/charm the user carries
-- Gets updated (replaced) when user receives a new blessing
-
-### com.cairn.blessing.history (User's Repo - Archive)
-```json
-{
-  "lexicon": 1,
-  "id": "com.cairn.blessing.history",
-  "defs": {
-    "main": {
-      "type": "record",
-      "key": "tid",
-      "record": {
-        "type": "object",
-        "required": ["cairn", "receivedAt"],
-        "properties": {
-          "cairn": {
-            "type": "string",
-            "format": "at-uri"
-          },
-          "content": {
-            "type": "unknown"
-          },
-          "receivedAt": {
-            "type": "string",
-            "format": "datetime"
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-**Key Points:**
-- TID-based collection for blessing history
-- Previous blessings are archived here before receiving a new one
-- Maintains complete history of blessings carried
+- Just a pointer to the current blessing in history collection
+- Avoids data duplication
+- Updated when user accepts a new blessing
 
 ### com.cairn.visitor (Creator's Repo - Optional)
 ```json
@@ -464,14 +552,17 @@ This dual-authorization ensures both parties consent to the data flow.
 2. User approves interaction
 3. Cairn website writes `com.cairn.interaction` to visitor's repo (using visitor's OAuth token)
 4. If visitor tracking enabled: Cairn website writes `com.cairn.visitor` to creator's repo (using creator's stored credentials)
-5. Cairn updates `com.cairn.blessing` in visitor's repo
-6. Previous blessing archived to `com.cairn.blessing.history`
 
-### Blessing Update Flow
-1. User interacts with new cairn
-2. Current blessing (if exists) copied to `com.cairn.blessing.history`
-3. `com.cairn.blessing` record updated with new blessing
-4. `com.cairn.interaction` record created
+### Blessing Flow
+1. **If cairn has `blessing.enabled = true`:** Show blessing acceptance UI to visitor
+2. **Visitor chooses to accept or decline:**
+   - If declined: No blessing records created
+   - If accepted:
+     - Create new record in `com.cairn.blessing.history` with blessing content
+     - Update `com.cairn.blessing` pointer to reference the new history record
+3. **Blessings are independent of interactions** (though typically received together)
+4. **Explicit acceptance required:** Visitors must actively choose to receive a blessing
+5. **Public by default:** ATProto repos are public, so blessings are visible to anyone
 
 ## Deployment Paths
 

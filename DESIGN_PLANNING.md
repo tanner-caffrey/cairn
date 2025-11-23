@@ -6,7 +6,7 @@ This document outlines all the design decisions that need to be made before impl
 
 - [x] 1. Define Standard Cairn Types (Reference Templates)
 - [x] 2. Design Content Schemas for Each Reference Template
-- [ ] 3. Finalize Blessing/Charm Mechanism
+- [x] 3. Finalize Blessing/Charm Mechanism
 - [ ] 4. Design Visitor Tracking Configurations
 - [ ] 5. Define OAuth Scopes and Permissions
 - [ ] 6. Design Consent Disclosure UX
@@ -89,7 +89,7 @@ This document outlines all the design decisions that need to be made before impl
 
 ---
 
-## 3. Finalize Blessing/Charm Mechanism Behavior
+## 3. Finalize Blessing/Charm Mechanism Behavior ✅
 
 **Purpose:** Fully specify how the blessing/charm system works.
 
@@ -109,11 +109,25 @@ This document outlines all the design decisions that need to be made before impl
 - What's the UX for "carrying a blessing"?
 
 **Decisions:**
-- [ ] Blessing data structure
-- [ ] Relationship between interaction and blessing
-- [ ] User control over blessings
-- [ ] Blessing visibility options
-- [ ] History management
+- [x] **What is a blessing:** Creator-defined content (title, text, optional imagery) - a "charm you carry"
+- [x] **Optional feature:** Not all cairns offer blessings - controlled by `blessing.enabled` in cairn definition
+- [x] **Explicit acceptance:** Visitor must actively choose to accept or decline a blessing
+- [x] **Independent of interactions:** Blessings separate from interactions (though typically received together)
+- [x] **Data structure:**
+  - `com.cairn.blessing.history` - TID-based collection containing all received blessings
+  - `com.cairn.blessing` - Single "self" record that **points** to current blessing in history
+  - Pointer pattern avoids data duplication
+- [x] **History management:** History is a growing collection; current blessing updates its pointer
+- [x] **Visibility:** Public by default (ATProto repos are public)
+- [x] **Creator control:** Creators define blessing content in cairn definition, regardless of template
+- [x] **Template recommendations:**
+  - Prayer: Usually offer blessings
+  - Memorial: Creator's choice
+  - Offering: Often offer blessings
+  - Witness: May offer simple blessing
+  - Guestbook: Typically don't offer blessings
+
+**See:** DESIGN.md section "Blessing/Charm Mechanism" for complete details
 
 ---
 
