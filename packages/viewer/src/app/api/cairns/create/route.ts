@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { getCairnAgent } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
-  const session = await getSession();
+  const cairnAgent = await getCairnAgent();
 
-  if (!session) {
+  if (!cairnAgent) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
@@ -19,21 +19,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // TODO: Use CairnAgent to create the cairn record
-    // For now, return success to demonstrate the flow
-    // In production, we'd use the actual OAuth session to create the record
+    const cairn = await cairnAgent.createCairn({
+      name,
+      title,
+      type,
+      description,
+      blessing,
+      visitorTracking,
+      showVisitorCount,
+    });
 
     return NextResponse.json({
       success: true,
       cairn: {
-        name,
-        title,
-        type,
-        description,
-        blessing,
-        visitorTracking,
-        showVisitorCount,
-        createdAt: new Date().toISOString(),
+        uri: cairn.uri,
+        cid: cairn.cid,
+        ...cairn.value,
       },
     });
   } catch (error) {

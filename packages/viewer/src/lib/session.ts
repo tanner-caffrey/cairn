@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { getOAuthClient } from "./oauth";
-import { AtpAgent } from "@atproto/api";
 import { CairnAgent } from "@cairn-garden/sdk";
+import type { AtpAgent } from "@atproto/api";
 
 export async function getSession() {
   const cookieStore = await cookies();
@@ -29,19 +29,9 @@ export async function getCairnAgent() {
     return null;
   }
 
-  // Create an AtpAgent with the session
-  const agent = new AtpAgent({
-    service: "https://bsky.social",
-  });
-
-  // Set the session on the agent
-  // Note: This is a simplified version - in production you'd want to handle token refresh
-  (agent as unknown as { session: unknown }).session = {
-    did: session.did,
-    handle: session.handle || "",
-    accessJwt: "",
-    refreshJwt: "",
-  };
+  // The OAuth session itself implements the AtpAgent interface
+  // and can be used directly for authenticated requests
+  const agent = session.session as unknown as AtpAgent;
 
   return new CairnAgent({ agent });
 }

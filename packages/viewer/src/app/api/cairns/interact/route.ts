@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { getCairnAgent } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
-  const session = await getSession();
+  const cairnAgent = await getCairnAgent();
 
-  if (!session) {
+  if (!cairnAgent) {
     return NextResponse.json(
       { error: "Not authenticated" },
       { status: 401 }
@@ -21,16 +21,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // TODO: Use the CairnAgent to record the interaction
-    // For now, just return success to demonstrate the flow
-    // In production, we'd use the actual OAuth session to create the interaction record
+    const interaction = await cairnAgent.interact(cairnUri, {
+      content,
+      acceptBlessing,
+    });
 
     return NextResponse.json({
       success: true,
-      message: "Interaction recorded",
-      cairnUri,
-      content,
-      acceptBlessing,
+      interaction: {
+        uri: interaction.uri,
+        cid: interaction.cid,
+        ...interaction.value,
+      },
     });
   } catch (error) {
     console.error("Interaction error:", error);
