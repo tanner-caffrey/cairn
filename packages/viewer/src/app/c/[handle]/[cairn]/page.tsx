@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CairnAgent } from "@cairn-garden/sdk";
+import { CairnAgent, type VisitorRecord } from "@cairn-garden/sdk";
 import { InteractionForm } from "./interaction-form";
-import { getSession } from "@/lib/session";
+import { getSession, getCairnAgent } from "@/lib/session";
 import { getAgentForHandle } from "@/lib/pds";
 
 interface Props {
@@ -31,6 +31,19 @@ async function getCairn(handle: string, cairnName: string) {
   }
 }
 
+async function getVisitors(cairnUri: string): Promise<VisitorRecord[]> {
+  const cairnAgent = await getCairnAgent();
+  if (!cairnAgent) return [];
+
+  try {
+    const result = await cairnAgent.getVisitors(cairnUri);
+    return result.records;
+  } catch (error) {
+    console.error("Failed to fetch visitors:", error);
+    return [];
+  }
+}
+
 export default async function CairnPage({ params }: Props) {
   const { handle, cairn: cairnName } = await params;
   const decodedHandle = decodeURIComponent(handle);
@@ -42,6 +55,9 @@ export default async function CairnPage({ params }: Props) {
   ]);
 
   const isCreator = session?.did === cairn?.uri.split("/")[2];
+
+  // Fetch visitors only if creator is viewing
+  const visitors = isCreator && cairn ? await getVisitors(cairn.uri) : [];
 
   if (!cairn) {
     notFound();
@@ -115,11 +131,34 @@ export default async function CairnPage({ params }: Props) {
               <h2 className="text-lg font-medium text-gray-900">Visitors</h2>
               <span className="text-xs text-gray-400 uppercase tracking-wide">Creator only</span>
             </div>
-            <div className="p-8 bg-gray-50 rounded-2xl border border-gray-100 text-center">
-              <p className="text-gray-400">
-                Visitor information will appear here as people interact.
-              </p>
-            </div>
+            {visitors.length > 0 ? (
+              <ul className="space-y-3">
+                {visitors.map((visitor) => (
+                  <li
+                    key={visitor.uri}
+                    className="p-4 bg-gray-50 rounded-xl border border-gray-100"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-gray-900">
+                        {visitor.value.visitor?.handle || visitor.value.visitor?.did || "Anonymous"}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        {new Date(visitor.value.visitedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    {visitor.value.contentPreview && (
+                      <p className="text-sm text-gray-500 mt-1">{visitor.value.contentPreview}</p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="p-8 bg-gray-50 rounded-2xl border border-gray-100 text-center">
+                <p className="text-gray-400">
+                  No visitors yet. Visitor tracking requires an indexer to aggregate interactions from across the network.
+                </p>
+              </div>
+            )}
           </section>
         )}
       </div>
