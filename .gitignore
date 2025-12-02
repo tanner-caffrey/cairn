@@ -8,3 +8,6 @@ dist/
 
 # Local planning docs (persist across branches)
 planning/
+
+# Claude Code configuration
+.claude/
