@@ -1,7 +1,0 @@
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build -w @cairn-garden/sdk && npm run build -w @cairn-garden/oauth && npm run build -w @cairn-garden/viewer",
-  "outputDirectory": "packages/viewer/.next",
-  "installCommand": "npm install",
-  "framework": "nextjs"
-}
