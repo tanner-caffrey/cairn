@@ -40,6 +40,18 @@ export default async function DashboardPage() {
 
         <section className="space-y-4">
           <div className="flex items-center justify-between">
+            <h2 className="text-xl font-medium">Blessing History</h2>
+            <span className="text-sm text-gray-500">Past blessings you&apos;ve carried</span>
+          </div>
+          <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
+            <p className="text-gray-500 text-center">
+              Your blessing history will appear here as you visit cairns.
+            </p>
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
             <h2 className="text-xl font-medium">Your Cairns</h2>
             <Link
               href="/cairns/new"

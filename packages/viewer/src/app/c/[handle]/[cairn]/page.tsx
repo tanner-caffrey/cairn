@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { AtpAgent } from "@atproto/api";
 import { CairnAgent } from "@cairn-garden/sdk";
 import { InteractionForm } from "./interaction-form";
+import { getSession } from "@/lib/session";
 
 interface Props {
   params: Promise<{
@@ -29,7 +30,12 @@ export default async function CairnPage({ params }: Props) {
   const decodedHandle = decodeURIComponent(handle);
   const decodedCairnName = decodeURIComponent(cairnName);
 
-  const cairn = await getCairn(decodedHandle, decodedCairnName);
+  const [cairn, session] = await Promise.all([
+    getCairn(decodedHandle, decodedCairnName),
+    getSession(),
+  ]);
+
+  const isCreator = session?.did === cairn?.uri.split("/")[2];
 
   if (!cairn) {
     notFound();
@@ -84,6 +90,20 @@ export default async function CairnPage({ params }: Props) {
             blessing={value.blessing}
           />
         </section>
+
+        {isCreator && (
+          <section className="space-y-4 pt-8 border-t border-gray-200">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-medium">Visitors</h2>
+              <span className="text-sm text-gray-500">Only visible to you</span>
+            </div>
+            <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
+              <p className="text-gray-500 text-center">
+                Visitor information will appear here as people interact with your cairn.
+              </p>
+            </div>
+          </section>
+        )}
       </div>
     </main>
   );
