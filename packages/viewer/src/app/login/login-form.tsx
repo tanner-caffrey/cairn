@@ -59,9 +59,22 @@ export function LoginForm({ mockAvailable }: Props) {
     }
   };
 
+  const getErrorMessage = () => {
+    if (error) return error;
+    if (authError === "not_allowed") {
+      return "Access restricted. Cairn is currently invite-only.";
+    }
+    if (authError) {
+      return "Authentication failed. Please try again.";
+    }
+    return null;
+  };
+
+  const errorMessage = getErrorMessage();
+
   return (
     <div className="stack">
-      {(error || authError) && (
+      {errorMessage && (
         <div
           style={{
             padding: "var(--space-3)",
@@ -69,7 +82,7 @@ export function LoginForm({ mockAvailable }: Props) {
             color: "var(--color-error)",
           }}
         >
-          {error || "Authentication failed. Please try again."}
+          {errorMessage}
         </div>
       )}
 

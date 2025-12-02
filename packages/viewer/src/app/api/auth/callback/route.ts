@@ -2,12 +2,20 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextRequest } from "next/server";
 import { getOAuthClient } from "@/lib/oauth";
+import { isDidAllowed } from "@/lib/allowlist";
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
 
   try {
     const session = await getOAuthClient().callback(params);
+
+    // Check if user is on the allowlist
+    const allowed = await isDidAllowed(session.did);
+    if (!allowed) {
+      console.log("User not on allowlist:", session.did);
+      redirect("/login?error=not_allowed");
+    }
 
     // Store session DID in cookie
     const cookieStore = await cookies();
