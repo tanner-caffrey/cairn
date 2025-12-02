@@ -1,54 +1,88 @@
 import Link from "next/link";
+import { ActionBar, Button, Card } from "@/components/srcl";
 
 export default function Home() {
   return (
-    <main className="min-h-screen flex flex-col">
-      <header className="p-6 flex justify-end">
-        <Link
-          href="/login"
-          className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-        >
-          Sign in
-        </Link>
-      </header>
+    <div className="page">
+      <ActionBar
+        title="Cairn"
+        right={
+          <Link href="/login">
+            <Button theme="SECONDARY">Sign in</Button>
+          </Link>
+        }
+      />
 
-      <div className="flex-1 flex flex-col items-center justify-center p-8">
-        <div className="max-w-2xl text-center space-y-12">
-          <div className="space-y-6">
-            <div className="flex justify-center gap-4 text-4xl opacity-60">
-              <span>🙏</span>
-              <span>🕯️</span>
-              <span>🌿</span>
-              <span>👁️</span>
+      <main className="page-content">
+        <div style={{ marginTop: "var(--space-16)" }}>
+          <Card title="Welcome">
+            <div className="stack">
+              <p className="text-lg">
+                Digital shrines for prayer, memory, offering, and witness.
+              </p>
+              <p className="text-muted">
+                Cairn lets you create sacred spaces on the decentralized web.
+                Build shrines that others can visit, leave offerings, and
+                receive blessings.
+              </p>
             </div>
-            <h1 className="text-6xl sm:text-7xl font-extralight tracking-tight">
-              Cairn
-            </h1>
-            <p className="text-xl sm:text-2xl text-gray-500 font-light max-w-md mx-auto leading-relaxed">
-              Digital shrines for prayer, memory, offering, and witness.
-            </p>
+          </Card>
+
+          <div style={{ marginTop: "var(--space-8)" }}>
+            <Card title="Shrine Types">
+              <div className="grid grid-2">
+                <div className="stack" style={{ gap: "var(--space-2)" }}>
+                  <span className="text-xl">🙏</span>
+                  <strong>Prayer</strong>
+                  <span className="text-muted text-xs">
+                    A space for intentions and requests
+                  </span>
+                </div>
+                <div className="stack" style={{ gap: "var(--space-2)" }}>
+                  <span className="text-xl">🕯️</span>
+                  <strong>Memorial</strong>
+                  <span className="text-muted text-xs">
+                    Honor those who have passed
+                  </span>
+                </div>
+                <div className="stack" style={{ gap: "var(--space-2)" }}>
+                  <span className="text-xl">🌿</span>
+                  <strong>Offering</strong>
+                  <span className="text-muted text-xs">
+                    Give thanks and gratitude
+                  </span>
+                </div>
+                <div className="stack" style={{ gap: "var(--space-2)" }}>
+                  <span className="text-xl">👁️</span>
+                  <strong>Witness</strong>
+                  <span className="text-muted text-xs">
+                    Bear witness to events
+                  </span>
+                </div>
+              </div>
+            </Card>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href="/login"
-              className="px-8 py-4 bg-gray-900 text-white rounded-xl hover:bg-gray-800 transition-all hover:shadow-lg text-lg"
-            >
-              Get started
+          <div
+            className="row"
+            style={{ marginTop: "var(--space-8)", gap: "var(--space-4)" }}
+          >
+            <Link href="/login">
+              <Button>Get started</Button>
             </Link>
-            <Link
-              href="/about"
-              className="px-8 py-4 border border-gray-200 rounded-xl hover:border-gray-300 hover:bg-gray-50 transition-all text-lg"
-            >
-              Learn more
+            <Link href="/about">
+              <Button theme="SECONDARY">Learn more</Button>
             </Link>
           </div>
         </div>
-      </div>
+      </main>
 
-      <footer className="p-6 text-center text-sm text-gray-400">
+      <footer
+        className="text-center text-xs text-muted"
+        style={{ padding: "var(--space-4)" }}
+      >
         Built on ATProto
       </footer>
-    </main>
+    </div>
   );
 }
