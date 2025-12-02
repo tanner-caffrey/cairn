@@ -89,7 +89,8 @@ export class CairnAgent {
         value: response.data.value as unknown as CairnDefinition,
       }
     } catch (error: unknown) {
-      if (error instanceof Error && error.message.includes('RecordNotFound')) {
+      const err = error as { error?: string; message?: string }
+      if (err.error === 'RecordNotFound' || err.message?.includes('RecordNotFound')) {
         return null
       }
       throw error
@@ -302,7 +303,9 @@ export class CairnAgent {
         value: response.data.value as unknown as CairnBlessing,
       }
     } catch (error: unknown) {
-      if (error instanceof Error && error.message.includes('RecordNotFound')) {
+      // Handle record not found - user has no blessing yet
+      const err = error as { error?: string; message?: string }
+      if (err.error === 'RecordNotFound' || err.message?.includes('RecordNotFound')) {
         return null
       }
       throw error
