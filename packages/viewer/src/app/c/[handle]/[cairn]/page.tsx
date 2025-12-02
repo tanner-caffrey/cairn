@@ -43,38 +43,50 @@ export default async function CairnPage({ params }: Props) {
 
   const { value } = cairn;
 
-  return (
-    <main className="min-h-screen p-8">
-      <div className="max-w-2xl mx-auto space-y-8">
-        <header>
-          <Link href="/" className="text-sm text-gray-500 hover:text-gray-700">
-            &larr; Back
-          </Link>
-        </header>
+  const CAIRN_SYMBOLS: Record<string, string> = {
+    prayer: "🙏",
+    memorial: "🕯️",
+    offering: "🌿",
+    witness: "👁️",
+  };
 
-        <article className="space-y-6">
-          <div className="space-y-2">
-            <span className="text-sm text-gray-500 uppercase tracking-wide">
-              {value.type}
-            </span>
-            <h1 className="text-4xl font-light">{value.title}</h1>
-            <p className="text-gray-600">by @{decodedHandle}</p>
+  return (
+    <main className="min-h-screen">
+      <header className="p-6">
+        <Link href={session ? "/dashboard" : "/"} className="text-xl font-light tracking-tight hover:opacity-70 transition-opacity">
+          Cairn
+        </Link>
+      </header>
+
+      <div className="max-w-2xl mx-auto px-6 py-8 space-y-10">
+        <article className="space-y-8">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="text-5xl">{CAIRN_SYMBOLS[value.type] || "🪨"}</span>
+              <div>
+                <span className="text-xs text-gray-400 uppercase tracking-wider font-medium">
+                  {value.type}
+                </span>
+                <h1 className="text-3xl sm:text-4xl font-light tracking-tight">{value.title}</h1>
+              </div>
+            </div>
+            <p className="text-gray-400 text-sm">by {decodedHandle}</p>
           </div>
 
           {value.description && (
-            <p className="text-lg text-gray-700 leading-relaxed">
+            <p className="text-lg text-gray-600 leading-relaxed">
               {value.description}
             </p>
           )}
 
           {value.blessing?.enabled && (
-            <div className="p-6 bg-amber-50 rounded-lg border border-amber-200">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">{value.blessing.symbol || "✨"}</span>
+            <div className="p-6 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border border-amber-100">
+              <div className="flex items-start gap-4">
+                <span className="text-4xl">{value.blessing.symbol || "✨"}</span>
                 <div>
-                  <p className="font-medium">Blessing available</p>
-                  <p className="text-sm text-gray-600">
-                    Interact with this cairn to receive: {value.blessing.text}
+                  <p className="font-medium text-amber-900">Blessing available</p>
+                  <p className="text-sm text-amber-700/80 mt-1">
+                    {value.blessing.text}
                   </p>
                 </div>
               </div>
@@ -83,7 +95,7 @@ export default async function CairnPage({ params }: Props) {
         </article>
 
         <section className="space-y-4">
-          <h2 className="text-xl font-medium">Leave your mark</h2>
+          <h2 className="text-lg font-medium text-gray-900">Leave your mark</h2>
           <InteractionForm
             cairnUri={cairn.uri}
             cairnType={value.type}
@@ -92,14 +104,14 @@ export default async function CairnPage({ params }: Props) {
         </section>
 
         {isCreator && (
-          <section className="space-y-4 pt-8 border-t border-gray-200">
+          <section className="space-y-4 pt-8 border-t border-gray-100">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-medium">Visitors</h2>
-              <span className="text-sm text-gray-500">Only visible to you</span>
+              <h2 className="text-lg font-medium text-gray-900">Visitors</h2>
+              <span className="text-xs text-gray-400 uppercase tracking-wide">Creator only</span>
             </div>
-            <div className="p-6 bg-gray-50 rounded-lg border border-gray-200">
-              <p className="text-gray-500 text-center">
-                Visitor information will appear here as people interact with your cairn.
+            <div className="p-8 bg-gray-50 rounded-2xl border border-gray-100 text-center">
+              <p className="text-gray-400">
+                Visitor information will appear here as people interact.
               </p>
             </div>
           </section>
