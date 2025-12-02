@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AtpAgent } from "@atproto/api";
 import { CairnAgent } from "@cairn-garden/sdk";
 import { InteractionForm } from "./interaction-form";
 import { getSession } from "@/lib/session";
+import { getAgentForHandle } from "@/lib/pds";
 
 interface Props {
   params: Promise<{
@@ -13,8 +13,13 @@ interface Props {
 }
 
 async function getCairn(handle: string, cairnName: string) {
-  // Use public API to read records from any PDS
-  const agent = new AtpAgent({ service: "https://public.api.bsky.app" });
+  // Resolve handle to their PDS and query directly
+  const agent = await getAgentForHandle(handle);
+  if (!agent) {
+    console.error("Failed to resolve PDS for:", handle);
+    return null;
+  }
+
   const cairnAgent = new CairnAgent({ agent });
 
   try {
