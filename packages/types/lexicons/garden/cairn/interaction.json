@@ -1,0 +1,31 @@
+{
+  "lexicon": 1,
+  "id": "garden.cairn.interaction",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "description": "A record of a user's interaction with a cairn",
+      "record": {
+        "type": "object",
+        "required": ["cairn", "createdAt"],
+        "properties": {
+          "cairn": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "Reference to cairn: at://did/garden.cairn.definition/tid"
+          },
+          "content": {
+            "type": "unknown",
+            "description": "Interaction content with $type and $version fields"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the interaction occurred"
+          }
+        }
+      }
+    }
+  }
+}

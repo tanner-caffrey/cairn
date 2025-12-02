@@ -1,0 +1,53 @@
+{
+  "lexicon": 1,
+  "id": "garden.cairn.history",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "description": "A past blessing that was replaced by a new one",
+      "record": {
+        "type": "object",
+        "required": ["cairn", "receivedAt"],
+        "properties": {
+          "cairn": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "Reference to the cairn that granted this blessing"
+          },
+          "interaction": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "Reference to the interaction that granted this blessing"
+          },
+          "content": {
+            "type": "ref",
+            "ref": "#blessingContent",
+            "description": "The blessing content"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the blessing was originally received"
+          }
+        }
+      }
+    },
+    "blessingContent": {
+      "type": "object",
+      "description": "The content of a blessing",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "The blessing text"
+        },
+        "symbol": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Emoji or symbol"
+        }
+      }
+    }
+  }
+}

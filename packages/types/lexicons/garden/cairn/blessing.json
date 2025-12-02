@@ -1,0 +1,58 @@
+{
+  "lexicon": 1,
+  "id": "garden.cairn.blessing",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "literal:self",
+      "description": "The current blessing a user carries from their last cairn interaction",
+      "record": {
+        "type": "object",
+        "required": ["cairn", "receivedAt"],
+        "properties": {
+          "cairn": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "Reference to the cairn that granted this blessing"
+          },
+          "interaction": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "Reference to the interaction that granted this blessing"
+          },
+          "content": {
+            "type": "ref",
+            "ref": "#blessingContent",
+            "description": "The blessing content"
+          },
+          "visibility": {
+            "type": "string",
+            "knownValues": ["private", "public"],
+            "description": "Whether this blessing is publicly visible"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the blessing was received"
+          }
+        }
+      }
+    },
+    "blessingContent": {
+      "type": "object",
+      "description": "The content of a blessing",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "The blessing text"
+        },
+        "symbol": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Emoji or symbol"
+        }
+      }
+    }
+  }
+}

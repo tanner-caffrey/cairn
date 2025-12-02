@@ -1,0 +1,23 @@
+{
+  "name": "cairn-garden",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Digital shrines and memorials on ATProto",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cairn-garden/cairn"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

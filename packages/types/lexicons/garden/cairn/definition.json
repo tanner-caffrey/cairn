@@ -1,0 +1,129 @@
+{
+  "lexicon": 1,
+  "id": "garden.cairn.definition",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "description": "A cairn definition - a digital shrine or memorial",
+      "record": {
+        "type": "object",
+        "required": ["name", "type", "title", "createdAt"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "URL-safe identifier, unique per creator"
+          },
+          "shortCode": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "Short URL code for sharing"
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Cairn type (prayer, memorial, offering, witness, or custom)"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Display title for the cairn"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 3000,
+            "description": "Longer description of the cairn"
+          },
+          "imagery": {
+            "type": "blob",
+            "accept": ["image/jpeg", "image/png", "image/gif", "image/webp"],
+            "maxSize": 2097152,
+            "description": "Main image for the cairn (max 2MB)"
+          },
+          "imageAlt": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Alt text for the imagery"
+          },
+          "contentSchema": {
+            "type": "unknown",
+            "description": "Optional schema describing expected interaction content structure"
+          },
+          "blessing": {
+            "type": "ref",
+            "ref": "#blessingConfig",
+            "description": "Blessing configuration for this cairn"
+          },
+          "visitorTracking": {
+            "type": "ref",
+            "ref": "#visitorTrackingConfig",
+            "description": "Visitor tracking configuration"
+          },
+          "showVisitorCount": {
+            "type": "boolean",
+            "description": "Whether to display visitor count publicly"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the cairn was created"
+          }
+        }
+      }
+    },
+    "blessingConfig": {
+      "type": "object",
+      "description": "Configuration for blessings granted by this cairn",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this cairn grants blessings"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "The blessing text visitors receive"
+        },
+        "symbol": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Emoji or symbol representing the blessing"
+        }
+      }
+    },
+    "visitorTrackingConfig": {
+      "type": "object",
+      "description": "Configuration for tracking visitor interactions",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether visitor tracking is enabled"
+        },
+        "preset": {
+          "type": "string",
+          "knownValues": ["none", "anonymous", "guestbook", "full"],
+          "description": "Preset tracking configuration"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "knownValues": ["timestamp", "identity", "preview", "content"]
+          },
+          "description": "Which fields to track"
+        },
+        "previewLength": {
+          "type": "integer",
+          "maximum": 500,
+          "description": "Max length for content preview (default 200)"
+        },
+        "visibility": {
+          "type": "string",
+          "knownValues": ["private", "creator-only", "public"],
+          "description": "Who can view visitor records"
+        }
+      }
+    }
+  }
+}
