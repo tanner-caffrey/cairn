@@ -29,7 +29,7 @@ export function getOAuthClient(): CairnNodeOAuthClient {
   if (!_oauthClient) {
     const baseUrl = getBaseUrl();
     _oauthClient = createNodeOAuthClient({
-      clientId: `${baseUrl}/client-metadata.json`,
+      clientId: `${baseUrl}/oauth-client-metadata.json`,
       redirectUri: `${baseUrl}/api/auth/callback`,
       scope: "atproto transition:generic",
       sessionStore,

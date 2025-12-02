@@ -14,7 +14,7 @@ export async function GET() {
   const baseUrl = getBaseUrl();
 
   return NextResponse.json({
-    client_id: `${baseUrl}/client-metadata.json`,
+    client_id: `${baseUrl}/oauth-client-metadata.json`,
     client_name: "Cairn",
     client_uri: baseUrl,
     redirect_uris: [`${baseUrl}/api/auth/callback`],
