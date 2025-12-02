@@ -13,7 +13,8 @@ interface Props {
 }
 
 async function getCairn(handle: string, cairnName: string) {
-  const agent = new AtpAgent({ service: "https://bsky.social" });
+  // Use public API to read records from any PDS
+  const agent = new AtpAgent({ service: "https://public.api.bsky.app" });
   const cairnAgent = new CairnAgent({ agent });
 
   try {
