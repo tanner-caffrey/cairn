@@ -1,0 +1,27 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { NextRequest } from "next/server";
+import { getOAuthClient } from "@/lib/oauth";
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+
+  try {
+    const session = await getOAuthClient().callback(params);
+
+    // Store session DID in cookie
+    const cookieStore = await cookies();
+    cookieStore.set("cairn_did", session.did, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 60 * 60 * 24 * 30, // 30 days
+      path: "/",
+    });
+
+    redirect("/dashboard");
+  } catch (error) {
+    console.error("OAuth callback error:", error);
+    redirect("/login?error=auth_failed");
+  }
+}
