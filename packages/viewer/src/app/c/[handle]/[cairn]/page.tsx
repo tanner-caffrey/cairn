@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CairnAgent, type VisitorRecord } from "@cairn-garden/sdk";
 import { InteractionForm } from "./interaction-form";
 import { getSession, getCairnAgent } from "@/lib/session";
-import { getAgentForHandle } from "@/lib/pds";
+import { getAgentForHandle, resolveDidToHandle } from "@/lib/pds";
 
 interface Props {
   params: Promise<{
@@ -48,6 +48,14 @@ export default async function CairnPage({ params }: Props) {
   const { handle, cairn: cairnName } = await params;
   const decodedHandle = decodeURIComponent(handle);
   const decodedCairnName = decodeURIComponent(cairnName);
+
+  // Redirect DID URLs to handle URLs for cleaner links
+  if (decodedHandle.startsWith("did:")) {
+    const resolvedHandle = await resolveDidToHandle(decodedHandle);
+    if (resolvedHandle) {
+      redirect(`/c/${encodeURIComponent(resolvedHandle)}/${encodeURIComponent(decodedCairnName)}`);
+    }
+  }
 
   const [cairn, session] = await Promise.all([
     getCairn(decodedHandle, decodedCairnName),

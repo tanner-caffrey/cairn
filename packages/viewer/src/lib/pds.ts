@@ -3,6 +3,22 @@ import { AtpAgent } from "@atproto/api";
 
 const resolver = new IdResolver();
 
+export async function resolveDidToHandle(did: string): Promise<string | null> {
+  try {
+    const didDoc = await resolver.did.resolve(did);
+    if (!didDoc) return null;
+
+    // The handle is in alsoKnownAs as at://handle
+    const handleUri = didDoc.alsoKnownAs?.find((uri) => uri.startsWith("at://"));
+    if (!handleUri) return null;
+
+    return handleUri.replace("at://", "");
+  } catch (error) {
+    console.error("Failed to resolve DID to handle:", error);
+    return null;
+  }
+}
+
 export async function resolvePds(handleOrDid: string): Promise<string | null> {
   try {
     let did = handleOrDid;
