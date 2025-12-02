@@ -7,10 +7,15 @@ import {
 } from "@cairn-garden/oauth/node";
 
 const getBaseUrl = () => {
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
+  // Use explicit base URL if set
+  if (process.env.NEXT_PUBLIC_BASE_URL) {
+    return process.env.NEXT_PUBLIC_BASE_URL;
   }
-  return process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000";
+  // Use production URL on Vercel (not preview URLs)
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
+  return "http://localhost:3000";
 };
 
 // In production, use Redis/database stores
