@@ -1,4 +1,4 @@
-import type { AtpAgent } from '@atproto/api'
+import type { AtpAgent, Agent } from '@atproto/api'
 
 export interface BlessingConfig {
   enabled?: boolean
@@ -72,7 +72,7 @@ export interface CairnVisitor {
 }
 
 export interface CairnAgentOptions {
-  agent: AtpAgent
+  agent: Agent | AtpAgent
 }
 
 export interface CreateCairnInput {

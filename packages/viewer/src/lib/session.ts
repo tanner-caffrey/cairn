@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { getOAuthClient } from "./oauth";
 import { CairnAgent } from "@cairn-garden/sdk";
-import { Agent, type AtpAgent } from "@atproto/api";
+import { Agent } from "@atproto/api";
 
 export async function getSession() {
   const cookieStore = await cookies();
@@ -30,8 +30,7 @@ export async function getCairnAgent() {
   }
 
   // Create Agent from @atproto/api using the OAuthSession
-  // Cast to AtpAgent since CairnAgent expects that type (Agent is the base class)
-  const agent = new Agent(oauthSession.session) as unknown as AtpAgent;
+  const agent = new Agent(oauthSession.session);
 
   return new CairnAgent({ agent });
 }

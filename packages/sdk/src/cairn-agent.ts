@@ -1,4 +1,4 @@
-import type { AtpAgent } from '@atproto/api'
+import type { AtpAgent, Agent } from '@atproto/api'
 import { TID } from '@atproto/common-web'
 import type {
   CairnAgentOptions,
@@ -27,14 +27,15 @@ const LEXICONS = {
 } as const
 
 export class CairnAgent {
-  private agent: AtpAgent
+  private agent: Agent | AtpAgent
 
   constructor(options: CairnAgentOptions) {
     this.agent = options.agent
   }
 
   get did(): string | undefined {
-    return this.agent.session?.did
+    // Support both Agent (has .did getter) and AtpAgent (has .session?.did)
+    return this.agent.did ?? ('session' in this.agent ? this.agent.session?.did : undefined)
   }
 
   private assertLoggedIn(): string {
