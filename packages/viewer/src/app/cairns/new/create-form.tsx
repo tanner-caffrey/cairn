@@ -252,6 +252,23 @@ export function CreateCairnForm() {
           />
           <span className="text-sm">Show visitor count publicly</span>
         </label>
+
+        {trackingPreset !== "none" && (
+          <div
+            style={{
+              padding: "var(--space-3)",
+              border: "1px solid var(--color-border)",
+              background: "var(--color-bg-secondary)",
+              marginTop: "var(--space-2)",
+            }}
+          >
+            <p className="text-xs text-muted" style={{ margin: 0 }}>
+              Enabling visitor tracking allows cairn.garden to record visitors on your behalf.
+              Your session will be used to write visitor records to your ATProto repo.
+              You can disable this anytime from your dashboard.
+            </p>
+          </div>
+        )}
       </section>
 
       <Button type="submit" isDisabled={loading || !name || !title}>

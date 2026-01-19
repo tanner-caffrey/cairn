@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCairnAgent } from "@/lib/session";
+import { getCairnAgent, getSession } from "@/lib/session";
+import { enableCreatorTracking } from "@/lib/visitor-tracking";
 
 export async function POST(request: NextRequest) {
-  const cairnAgent = await getCairnAgent();
+  const [cairnAgent, session] = await Promise.all([
+    getCairnAgent(),
+    getSession(),
+  ]);
 
-  if (!cairnAgent) {
+  if (!cairnAgent || !session) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
@@ -28,6 +32,11 @@ export async function POST(request: NextRequest) {
       visitorTracking,
       showVisitorCount,
     });
+
+    // Enable visitor tracking for this creator if tracking is enabled on the cairn
+    if (visitorTracking?.enabled && !("isMock" in session)) {
+      await enableCreatorTracking(session.did);
+    }
 
     return NextResponse.json({
       success: true,

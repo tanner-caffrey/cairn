@@ -140,6 +140,7 @@ export default async function CairnPage({ params }: Props) {
               cairnUri={cairn.uri}
               cairnType={value.type}
               blessing={value.blessing}
+              visitorTracking={value.visitorTracking}
             />
           </Card>
 
@@ -171,9 +172,13 @@ export default async function CairnPage({ params }: Props) {
                       </div>
                     ))}
                   </div>
+                ) : value.visitorTracking?.enabled ? (
+                  <p className="text-muted">
+                    No visitors yet. Visitors will appear here after they interact.
+                  </p>
                 ) : (
                   <p className="text-muted">
-                    No visitors yet. Visitor tracking requires an indexer.
+                    Visitor tracking is disabled for this cairn.
                   </p>
                 )}
               </div>

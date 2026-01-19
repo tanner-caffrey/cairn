@@ -2,18 +2,38 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { BlessingConfig } from "@cairn-garden/sdk";
+import type { BlessingConfig, VisitorTrackingConfig } from "@cairn-garden/sdk";
 import { Button, TextArea } from "@/components/srcl";
 
 interface Props {
   cairnUri: string;
   cairnType: string;
   blessing?: BlessingConfig;
+  visitorTracking?: VisitorTrackingConfig;
 }
 
-export function InteractionForm({ cairnUri, cairnType, blessing }: Props) {
+function getTrackingDisclosure(config?: VisitorTrackingConfig): string | null {
+  if (!config?.enabled) return null;
+
+  const preset = config.preset || "none";
+  switch (preset) {
+    case "none":
+      return null;
+    case "anonymous":
+      return "This cairn records anonymous visit timestamps.";
+    case "guestbook":
+      return "This cairn records your handle and a preview of your message.";
+    case "full":
+      return "This cairn records your handle and full interaction details.";
+    default:
+      return "This cairn may record information about your visit.";
+  }
+}
+
+export function InteractionForm({ cairnUri, cairnType, blessing, visitorTracking }: Props) {
   const [content, setContent] = useState("");
   const [acceptBlessing, setAcceptBlessing] = useState(true);
+  const trackingDisclosure = getTrackingDisclosure(visitorTracking);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +156,20 @@ export function InteractionForm({ cairnUri, cairnType, blessing }: Props) {
             Accept blessing: {blessing.symbol} {blessing.text}
           </span>
         </label>
+      )}
+
+      {trackingDisclosure && (
+        <div
+          style={{
+            padding: "var(--space-3)",
+            border: "1px solid var(--color-border)",
+            background: "var(--color-bg-secondary)",
+          }}
+        >
+          <p className="text-xs text-muted" style={{ margin: 0 }}>
+            {trackingDisclosure}
+          </p>
+        </div>
       )}
 
       <Button type="submit" isDisabled={loading}>

@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCairnAgent } from "@/lib/session";
+import { getCairnAgent, getSession } from "@/lib/session";
+import { recordVisitor } from "@/lib/visitor-tracking";
+import { CairnAgent } from "@cairn-garden/sdk";
+import { getAgentForHandle } from "@/lib/pds";
 
 export async function POST(request: NextRequest) {
-  const cairnAgent = await getCairnAgent();
+  const [cairnAgent, session] = await Promise.all([
+    getCairnAgent(),
+    getSession(),
+  ]);
 
-  if (!cairnAgent) {
+  if (!cairnAgent || !session) {
     return NextResponse.json(
       { error: "Not authenticated" },
       { status: 401 }
@@ -21,10 +27,43 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Record the interaction to visitor's repo
     const interaction = await cairnAgent.interact(cairnUri, {
       content,
       acceptBlessing,
     });
+
+    // Get cairn details to check tracking config
+    const creatorDid = cairnUri.split("/")[2];
+    let cairn = null;
+
+    try {
+      const creatorAgent = await getAgentForHandle(creatorDid);
+      if (creatorAgent) {
+        const creatorCairnAgent = new CairnAgent({ agent: creatorAgent });
+        cairn = await creatorCairnAgent.getCairnByUri(cairnUri);
+      }
+    } catch (e) {
+      console.error("Failed to fetch cairn for tracking:", e);
+    }
+
+    // Record visitor if tracking is enabled (don't fail the interaction if this fails)
+    if (cairn && !("isMock" in session)) {
+      const visitorResult = await recordVisitor({
+        cairnUri,
+        creatorDid,
+        interactionUri: interaction.uri,
+        visitorInfo: {
+          did: session.did,
+        },
+        content,
+        trackingConfig: cairn.value.visitorTracking,
+      });
+
+      if (!visitorResult.success) {
+        console.warn("Visitor recording failed:", visitorResult.error);
+      }
+    }
 
     return NextResponse.json({
       success: true,
