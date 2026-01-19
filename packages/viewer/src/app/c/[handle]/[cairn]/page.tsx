@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CairnAgent, type VisitorRecord, getBlobUrl, getCidFromBlobRef } from "@cairn-garden/sdk";
 import { InteractionForm } from "./interaction-form";
@@ -58,6 +59,60 @@ const CAIRN_SYMBOLS: Record<string, string> = {
   offering: "🌿",
   witness: "👁️",
 };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { handle, cairn: cairnName } = await params;
+  const decodedHandle = decodeURIComponent(handle);
+  const decodedCairnName = decodeURIComponent(cairnName);
+
+  const cairn = await getCairn(decodedHandle, decodedCairnName);
+
+  if (!cairn) {
+    return {
+      title: "Cairn Not Found",
+      description: "This cairn does not exist.",
+    };
+  }
+
+  const { value } = cairn;
+  const creatorDid = cairn.uri.split("/")[2];
+
+  const imageUrl = value.imagery
+    ? getBlobUrl(creatorDid, getCidFromBlobRef(value.imagery))
+    : `/api/og?title=${encodeURIComponent(value.title)}&type=${encodeURIComponent(value.type)}&creator=${encodeURIComponent(decodedHandle)}`;
+
+  const title = value.title;
+  const description = value.description
+    ? value.description.slice(0, 200)
+    : `A ${value.type} cairn by @${decodedHandle}`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `https://cairn.garden/c/${decodedHandle}/${decodedCairnName}`,
+      siteName: "Cairn",
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+          alt: value.imageAlt || value.title,
+        },
+      ],
+      locale: "en_US",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [imageUrl],
+    },
+  };
+}
 
 export default async function CairnPage({ params }: Props) {
   const { handle, cairn: cairnName } = await params;

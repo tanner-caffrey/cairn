@@ -16,6 +16,7 @@
     "@cairn-garden/types": "*",
     "@ducanh2912/next-pwa": "^10.2.9",
     "@upstash/redis": "^1.35.7",
+    "@vercel/og": "^0.8.6",
     "next": "16.0.7",
     "react": "19.2.1",
     "react-dom": "19.2.1"
