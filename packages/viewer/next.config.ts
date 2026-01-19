@@ -40,6 +40,7 @@ const withPWA = withPWAInit({
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@cairn-garden/sdk", "@cairn-garden/oauth"],
+  turbopack: {},
 };
 
 export default withPWA(nextConfig);
