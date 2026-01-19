@@ -28,9 +28,10 @@ export async function GET(request: NextRequest) {
     });
 
     redirect("/dashboard");
-  } catch (error) {
+  } catch (error: unknown) {
     // Rethrow Next.js redirects
-    if (error instanceof Error && error.message === "NEXT_REDIRECT") {
+    const digest = error instanceof Error && "digest" in error ? (error as { digest: string }).digest : "";
+    if (digest.startsWith("NEXT_REDIRECT")) {
       throw error;
     }
     console.error("OAuth callback error:", error);
