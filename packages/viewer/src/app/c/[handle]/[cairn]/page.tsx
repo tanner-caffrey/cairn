@@ -77,8 +77,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { value } = cairn;
   const creatorDid = cairn.uri.split("/")[2];
 
-  const imageUrl = value.imagery
-    ? getBlobUrl(creatorDid, getCidFromBlobRef(value.imagery))
+  const imageCid = value.imagery ? getCidFromBlobRef(value.imagery) : undefined;
+  const imageUrl = imageCid
+    ? getBlobUrl(creatorDid, imageCid, { useProxy: true })
     : `/api/og?title=${encodeURIComponent(value.title)}&type=${encodeURIComponent(value.type)}&creator=${encodeURIComponent(decodedHandle)}`;
 
   const title = value.title;
@@ -169,10 +170,10 @@ export default async function CairnPage({ params }: Props) {
                 <p className="text-muted">{value.description}</p>
               )}
 
-              {value.imagery && (
+              {value.imagery && getCidFromBlobRef(value.imagery) && (
                 <div style={{ marginTop: "var(--space-4)" }}>
                   <img
-                    src={getBlobUrl(creatorDid, getCidFromBlobRef(value.imagery))}
+                    src={getBlobUrl(creatorDid, getCidFromBlobRef(value.imagery)!, { useProxy: true })}
                     alt={value.imageAlt || value.title}
                     style={{
                       maxWidth: "100%",
