@@ -16,7 +16,11 @@ import type {
   CairnBlessing,
   CairnHistory,
   CairnVisitor,
+  BlobRef,
 } from './types.js'
+
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024 // 2MB
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 
 const LEXICONS = {
   definition: 'garden.cairn.definition',
@@ -118,6 +122,23 @@ export class CairnAgent {
     }
   }
 
+  // --- Image Upload ---
+
+  async uploadImage(data: Uint8Array, mimeType: string): Promise<BlobRef> {
+    if (data.length > MAX_IMAGE_SIZE) {
+      throw new Error(`Image exceeds ${MAX_IMAGE_SIZE / 1024 / 1024}MB limit`)
+    }
+    if (!ALLOWED_IMAGE_TYPES.includes(mimeType)) {
+      throw new Error(`Invalid image type: ${mimeType}. Allowed: ${ALLOWED_IMAGE_TYPES.join(', ')}`)
+    }
+
+    const response = await this.agent.com.atproto.repo.uploadBlob(data, {
+      encoding: mimeType,
+    })
+
+    return response.data.blob as unknown as BlobRef
+  }
+
   // --- Creating/Managing Cairns ---
 
   async createCairn(input: CreateCairnInput): Promise<CairnRecord> {
@@ -131,6 +152,8 @@ export class CairnAgent {
       title: input.title,
       description: input.description,
       shortCode: input.shortCode,
+      imagery: input.imagery,
+      imageAlt: input.imageAlt,
       blessing: input.blessing,
       visitorTracking: input.visitorTracking,
       showVisitorCount: input.showVisitorCount,
@@ -167,6 +190,8 @@ export class CairnAgent {
       ...existing.value,
       title: input.title ?? existing.value.title,
       description: input.description ?? existing.value.description,
+      imagery: input.imagery === null ? undefined : (input.imagery ?? existing.value.imagery),
+      imageAlt: input.imageAlt === null ? undefined : (input.imageAlt ?? existing.value.imageAlt),
       blessing: input.blessing ?? existing.value.blessing,
       visitorTracking: input.visitorTracking ?? existing.value.visitorTracking,
       showVisitorCount: input.showVisitorCount ?? existing.value.showVisitorCount,

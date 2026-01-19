@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { name, title, type, description, blessing, visitorTracking, showVisitorCount } = body;
+    const { name, title, type, description, imagery, imageAlt, blessing, visitorTracking, showVisitorCount } = body;
 
     if (!name || !title || !type) {
       return NextResponse.json(
@@ -33,6 +33,8 @@ export async function POST(request: NextRequest) {
       type,
       description,
       shortCode,
+      imagery,
+      imageAlt,
       blessing,
       visitorTracking,
       showVisitorCount,

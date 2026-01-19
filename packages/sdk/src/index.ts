@@ -1,4 +1,5 @@
 export { CairnAgent } from './cairn-agent.js'
+export { getBlobUrl, getCidFromBlobRef } from './utils.js'
 export type {
   CairnAgentOptions,
   CreateCairnInput,
@@ -17,4 +18,5 @@ export type {
   CairnVisitor,
   BlessingConfig,
   VisitorTrackingConfig,
+  BlobRef,
 } from './types.js'

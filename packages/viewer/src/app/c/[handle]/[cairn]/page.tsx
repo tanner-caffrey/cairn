@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CairnAgent, type VisitorRecord } from "@cairn-garden/sdk";
+import { CairnAgent, type VisitorRecord, getBlobUrl, getCidFromBlobRef } from "@cairn-garden/sdk";
 import { InteractionForm } from "./interaction-form";
 import { getSession, getCairnAgent } from "@/lib/session";
 import { getAgentForHandle, resolveDidToHandle } from "@/lib/pds";
@@ -76,7 +76,8 @@ export default async function CairnPage({ params }: Props) {
     getSession(),
   ]);
 
-  const isCreator = session?.did === cairn?.uri.split("/")[2];
+  const creatorDid = cairn?.uri.split("/")[2] || "";
+  const isCreator = session?.did === creatorDid;
   const visitors = isCreator && cairn ? await getVisitors(cairn.uri) : [];
 
   if (!cairn) {
@@ -111,6 +112,20 @@ export default async function CairnPage({ params }: Props) {
 
               {value.description && (
                 <p className="text-muted">{value.description}</p>
+              )}
+
+              {value.imagery && (
+                <div style={{ marginTop: "var(--space-4)" }}>
+                  <img
+                    src={getBlobUrl(creatorDid, getCidFromBlobRef(value.imagery))}
+                    alt={value.imageAlt || value.title}
+                    style={{
+                      maxWidth: "100%",
+                      height: "auto",
+                      display: "block",
+                    }}
+                  />
+                </div>
               )}
 
               {value.blessing?.enabled && (

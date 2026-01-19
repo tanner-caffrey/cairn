@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input, TextArea } from "@/components/srcl";
+import { ImageUpload } from "@/components/ImageUpload";
+import type { BlobRef } from "@cairn-garden/sdk";
 
 const CAIRN_TYPES = [
   { value: "prayer", label: "Prayer", description: "A place for spiritual intentions", symbol: "🙏" },
@@ -31,6 +33,8 @@ export function CreateCairnForm() {
   const [blessingText, setBlessingText] = useState("");
   const [trackingPreset, setTrackingPreset] = useState("anonymous");
   const [showVisitorCount, setShowVisitorCount] = useState(true);
+  const [imagery, setImagery] = useState<BlobRef | null>(null);
+  const [imageAlt, setImageAlt] = useState("");
 
   const selectedType = CAIRN_TYPES.find((t) => t.value === type);
 
@@ -48,6 +52,8 @@ export function CreateCairnForm() {
           title,
           type,
           description: description || undefined,
+          imagery: imagery || undefined,
+          imageAlt: imageAlt || undefined,
           blessing: blessingEnabled
             ? {
                 enabled: true,
@@ -134,6 +140,25 @@ export function CreateCairnForm() {
           rows={3}
           disabled={loading}
         />
+
+        <div className="stack" style={{ gap: "var(--space-2)" }}>
+          <label className="text-sm">Image (optional)</label>
+          <ImageUpload
+            onUpload={setImagery}
+            onRemove={() => setImagery(null)}
+            currentBlob={imagery}
+            disabled={loading}
+          />
+          {imagery && (
+            <Input
+              label="Image description (for accessibility)"
+              value={imageAlt}
+              onChange={(e) => setImageAlt(e.target.value)}
+              placeholder="A forest clearing with sunlight..."
+              disabled={loading}
+            />
+          )}
+        </div>
       </section>
 
       <section className="stack">
