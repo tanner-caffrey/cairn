@@ -3,16 +3,16 @@ import { lookupShortCode } from "@/lib/short-codes";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ code: string }> }
+  { params }: { params: Promise<{ handle: string }> }
 ) {
-  const { code } = await params;
+  const { handle } = await params;
 
   // Short codes are 8 characters - if longer, it's probably a handle
-  if (code.length !== 8) {
+  if (handle.length !== 8) {
     return NextResponse.json({ error: "Invalid short code" }, { status: 404 });
   }
 
-  const data = await lookupShortCode(code);
+  const data = await lookupShortCode(handle);
 
   if (!data) {
     return NextResponse.json({ error: "Short code not found" }, { status: 404 });
