@@ -1,6 +1,7 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { CairnAgent, type VisitorRecord } from "@cairn-garden/sdk";
+import { CairnAgent, type VisitorRecord, getBlobUrl, getCidFromBlobRef } from "@cairn-garden/sdk";
 import { InteractionForm } from "./interaction-form";
 import { getSession, getCairnAgent } from "@/lib/session";
 import { getAgentForHandle, resolveDidToHandle } from "@/lib/pds";
@@ -59,6 +60,60 @@ const CAIRN_SYMBOLS: Record<string, string> = {
   witness: "👁️",
 };
 
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { handle, cairn: cairnName } = await params;
+  const decodedHandle = decodeURIComponent(handle);
+  const decodedCairnName = decodeURIComponent(cairnName);
+
+  const cairn = await getCairn(decodedHandle, decodedCairnName);
+
+  if (!cairn) {
+    return {
+      title: "Cairn Not Found",
+      description: "This cairn does not exist.",
+    };
+  }
+
+  const { value } = cairn;
+  const creatorDid = cairn.uri.split("/")[2];
+
+  const imageUrl = value.imagery
+    ? getBlobUrl(creatorDid, getCidFromBlobRef(value.imagery))
+    : `/api/og?title=${encodeURIComponent(value.title)}&type=${encodeURIComponent(value.type)}&creator=${encodeURIComponent(decodedHandle)}`;
+
+  const title = value.title;
+  const description = value.description
+    ? value.description.slice(0, 200)
+    : `A ${value.type} cairn by @${decodedHandle}`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `https://cairn.garden/c/${decodedHandle}/${decodedCairnName}`,
+      siteName: "Cairn",
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+          alt: value.imageAlt || value.title,
+        },
+      ],
+      locale: "en_US",
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [imageUrl],
+    },
+  };
+}
+
 export default async function CairnPage({ params }: Props) {
   const { handle, cairn: cairnName } = await params;
   const decodedHandle = decodeURIComponent(handle);
@@ -76,7 +131,8 @@ export default async function CairnPage({ params }: Props) {
     getSession(),
   ]);
 
-  const isCreator = session?.did === cairn?.uri.split("/")[2];
+  const creatorDid = cairn?.uri.split("/")[2] || "";
+  const isCreator = session?.did === creatorDid;
   const visitors = isCreator && cairn ? await getVisitors(cairn.uri) : [];
 
   if (!cairn) {
@@ -113,6 +169,20 @@ export default async function CairnPage({ params }: Props) {
                 <p className="text-muted">{value.description}</p>
               )}
 
+              {value.imagery && (
+                <div style={{ marginTop: "var(--space-4)" }}>
+                  <img
+                    src={getBlobUrl(creatorDid, getCidFromBlobRef(value.imagery))}
+                    alt={value.imageAlt || value.title}
+                    style={{
+                      maxWidth: "100%",
+                      height: "auto",
+                      display: "block",
+                    }}
+                  />
+                </div>
+              )}
+
               {value.blessing?.enabled && (
                 <div
                   style={{
@@ -140,8 +210,48 @@ export default async function CairnPage({ params }: Props) {
               cairnUri={cairn.uri}
               cairnType={value.type}
               blessing={value.blessing}
+              visitorTracking={value.visitorTracking}
             />
           </Card>
+
+          {isCreator && (
+            <Card title="Share" mode="left">
+              <div className="stack" style={{ gap: "var(--space-4)" }}>
+                {value.shortCode && (
+                  <div className="stack">
+                    <span className="text-xs text-muted uppercase">Short URL</span>
+                    <div
+                      style={{
+                        padding: "var(--space-3)",
+                        border: "1px solid var(--color-border)",
+                        background: "var(--color-bg-secondary)",
+                        fontFamily: "var(--font-family-mono)",
+                        fontSize: "var(--text-sm)",
+                      }}
+                    >
+                      cairn.garden/c/{value.shortCode}
+                    </div>
+                  </div>
+                )}
+                <div className="stack">
+                  <span className="text-xs text-muted uppercase">QR Code</span>
+                  <Link
+                    href={`/c/${decodedHandle}/${decodedCairnName}/qr`}
+                    style={{
+                      padding: "var(--space-3)",
+                      border: "1px solid var(--color-border)",
+                      textAlign: "center",
+                    }}
+                  >
+                    Generate QR Code
+                  </Link>
+                  <p className="text-xs text-muted">
+                    Print a QR code to link to this cairn.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          )}
 
           {isCreator && (
             <Card title="Visitors" mode="left">
@@ -171,9 +281,13 @@ export default async function CairnPage({ params }: Props) {
                       </div>
                     ))}
                   </div>
+                ) : value.visitorTracking?.enabled ? (
+                  <p className="text-muted">
+                    No visitors yet. Visitors will appear here after they interact.
+                  </p>
                 ) : (
                   <p className="text-muted">
-                    No visitors yet. Visitor tracking requires an indexer.
+                    Visitor tracking is disabled for this cairn.
                   </p>
                 )}
               </div>

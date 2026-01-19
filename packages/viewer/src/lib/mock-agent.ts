@@ -7,6 +7,7 @@ import type {
   ListRecordsResponse,
   CreateCairnInput,
   InteractInput,
+  BlobRef,
 } from "@cairn-garden/sdk";
 import {
   MOCK_USER,
@@ -49,6 +50,15 @@ export class MockCairnAgent {
     };
   }
 
+  async uploadImage(_data: Uint8Array, mimeType: string): Promise<BlobRef> {
+    return {
+      $type: "blob",
+      ref: { $link: `mock-cid-${Date.now()}` },
+      mimeType,
+      size: _data.length,
+    };
+  }
+
   async createCairn(input: CreateCairnInput): Promise<CairnRecord> {
     const rkey = `mock-${Date.now()}`;
     const record: CairnRecord = {
@@ -61,6 +71,8 @@ export class MockCairnAgent {
         title: input.title,
         description: input.description,
         shortCode: input.shortCode,
+        imagery: input.imagery,
+        imageAlt: input.imageAlt,
         blessing: input.blessing,
         visitorTracking: input.visitorTracking,
         showVisitorCount: input.showVisitorCount,

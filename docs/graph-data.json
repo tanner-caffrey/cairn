@@ -1,0 +1,160 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "change_id": "72cb7bc2-8cf5-4373-aa37-fdd1ac1b3bba",
+      "node_type": "goal",
+      "title": "Implement visitor indexing/tracking system",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-18T23:06:45.170226829-05:00",
+      "updated_at": "2026-01-18T23:06:45.170226829-05:00",
+      "metadata_json": "{\"branch\":\"feature/visitor-indexing\",\"confidence\":85,\"prompt\":\"User asked to implement all features starting with visitor indexing\"}"
+    },
+    {
+      "id": 2,
+      "change_id": "c1a3897c-9ed0-4c10-9317-a8c262eaa75f",
+      "node_type": "action",
+      "title": "Create visitor-tracking.ts module with Redis storage and tracking field filtering",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-18T23:21:45.240111471-05:00",
+      "updated_at": "2026-01-18T23:21:45.240111471-05:00",
+      "metadata_json": "{\"branch\":\"feature/visitor-indexing\",\"confidence\":90}"
+    },
+    {
+      "id": 3,
+      "change_id": "d424684a-407d-4bf4-94f9-adc71c4e3cab",
+      "node_type": "action",
+      "title": "Update create API to enable creator tracking on cairn creation",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-18T23:21:55.904802983-05:00",
+      "updated_at": "2026-01-18T23:21:55.904802983-05:00",
+      "metadata_json": "{\"branch\":\"feature/visitor-indexing\",\"confidence\":90}"
+    },
+    {
+      "id": 4,
+      "change_id": "71c2b0b8-4861-484a-94a0-27f21b907b68",
+      "node_type": "action",
+      "title": "Update interact API to record visitors after interaction",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-18T23:22:05.995918032-05:00",
+      "updated_at": "2026-01-18T23:22:05.995918032-05:00",
+      "metadata_json": "{\"branch\":\"feature/visitor-indexing\",\"confidence\":90}"
+    },
+    {
+      "id": 5,
+      "change_id": "4c11c6ef-2fec-4ee8-bc13-111b000013ef",
+      "node_type": "action",
+      "title": "Add tracking disclosure to interaction form and create form",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-18T23:22:16.199480145-05:00",
+      "updated_at": "2026-01-18T23:22:16.199480145-05:00",
+      "metadata_json": "{\"branch\":\"feature/visitor-indexing\",\"confidence\":90}"
+    },
+    {
+      "id": 6,
+      "change_id": "91ef6894-db19-486c-a667-4b551412d353",
+      "node_type": "outcome",
+      "title": "Visitor tracking implemented - types check passes, ready for commit",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-18T23:23:30.600953050-05:00",
+      "updated_at": "2026-01-18T23:23:30.600953050-05:00",
+      "metadata_json": "{\"branch\":\"feature/visitor-indexing\",\"confidence\":95}"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "from_node_id": 1,
+      "to_node_id": 2,
+      "from_change_id": "72cb7bc2-8cf5-4373-aa37-fdd1ac1b3bba",
+      "to_change_id": "c1a3897c-9ed0-4c10-9317-a8c262eaa75f",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Module implements core tracking logic",
+      "created_at": "2026-01-18T23:22:37.378361762-05:00"
+    },
+    {
+      "id": 2,
+      "from_node_id": 1,
+      "to_node_id": 3,
+      "from_change_id": "72cb7bc2-8cf5-4373-aa37-fdd1ac1b3bba",
+      "to_change_id": "d424684a-407d-4bf4-94f9-adc71c4e3cab",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Enables tracking consent on cairn creation",
+      "created_at": "2026-01-18T23:22:47.881876728-05:00"
+    },
+    {
+      "id": 3,
+      "from_node_id": 1,
+      "to_node_id": 4,
+      "from_change_id": "72cb7bc2-8cf5-4373-aa37-fdd1ac1b3bba",
+      "to_change_id": "71c2b0b8-4861-484a-94a0-27f21b907b68",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Records visitors when they interact",
+      "created_at": "2026-01-18T23:22:58.412175865-05:00"
+    },
+    {
+      "id": 4,
+      "from_node_id": 1,
+      "to_node_id": 5,
+      "from_change_id": "72cb7bc2-8cf5-4373-aa37-fdd1ac1b3bba",
+      "to_change_id": "4c11c6ef-2fec-4ee8-bc13-111b000013ef",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Provides transparency to users about tracking",
+      "created_at": "2026-01-18T23:23:09.490888376-05:00"
+    },
+    {
+      "id": 5,
+      "from_node_id": 2,
+      "to_node_id": 6,
+      "from_change_id": "c1a3897c-9ed0-4c10-9317-a8c262eaa75f",
+      "to_change_id": "91ef6894-db19-486c-a667-4b551412d353",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Module complete",
+      "created_at": "2026-01-18T23:23:41.129373038-05:00"
+    },
+    {
+      "id": 6,
+      "from_node_id": 3,
+      "to_node_id": 6,
+      "from_change_id": "d424684a-407d-4bf4-94f9-adc71c4e3cab",
+      "to_change_id": "91ef6894-db19-486c-a667-4b551412d353",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "API updated",
+      "created_at": "2026-01-18T23:23:41.152858693-05:00"
+    },
+    {
+      "id": 7,
+      "from_node_id": 4,
+      "to_node_id": 6,
+      "from_change_id": "71c2b0b8-4861-484a-94a0-27f21b907b68",
+      "to_change_id": "91ef6894-db19-486c-a667-4b551412d353",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "API updated",
+      "created_at": "2026-01-18T23:23:41.171708553-05:00"
+    },
+    {
+      "id": 8,
+      "from_node_id": 5,
+      "to_node_id": 6,
+      "from_change_id": "4c11c6ef-2fec-4ee8-bc13-111b000013ef",
+      "to_change_id": "91ef6894-db19-486c-a667-4b551412d353",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "UI updated",
+      "created_at": "2026-01-18T23:23:41.190456451-05:00"
+    }
+  ]
+}

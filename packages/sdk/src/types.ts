@@ -25,6 +25,13 @@ export interface VisitorInfo {
   displayName?: string
 }
 
+export interface BlobRef {
+  $type: 'blob'
+  ref: { $link: string }
+  mimeType: string
+  size: number
+}
+
 export interface CairnDefinition {
   $type: 'garden.cairn.definition'
   name: string
@@ -32,6 +39,8 @@ export interface CairnDefinition {
   type: string
   title: string
   description?: string
+  imagery?: BlobRef
+  imageAlt?: string
   blessing?: BlessingConfig
   visitorTracking?: VisitorTrackingConfig
   showVisitorCount?: boolean
@@ -81,6 +90,8 @@ export interface CreateCairnInput {
   title: string
   description?: string
   shortCode?: string
+  imagery?: BlobRef
+  imageAlt?: string
   blessing?: BlessingConfig
   visitorTracking?: VisitorTrackingConfig
   showVisitorCount?: boolean
@@ -89,6 +100,8 @@ export interface CreateCairnInput {
 export interface UpdateCairnInput {
   title?: string
   description?: string
+  imagery?: BlobRef | null
+  imageAlt?: string | null
   blessing?: BlessingConfig
   visitorTracking?: VisitorTrackingConfig
   showVisitorCount?: boolean
