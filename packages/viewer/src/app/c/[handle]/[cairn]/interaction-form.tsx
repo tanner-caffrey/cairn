@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { BlessingConfig, VisitorTrackingConfig } from "@cairn-garden/sdk";
 import { Button, TextArea } from "@/components/srcl";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
 interface Props {
   cairnUri: string;
@@ -38,6 +39,7 @@ export function InteractionForm({ cairnUri, cairnType, blessing, visitorTracking
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const isOnline = useOnlineStatus();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,6 +115,23 @@ export function InteractionForm({ cairnUri, cairnType, blessing, visitorTracking
         return "Leave a message (optional)...";
     }
   };
+
+  if (!isOnline) {
+    return (
+      <div
+        style={{
+          padding: "var(--space-4)",
+          border: "1px solid var(--color-border)",
+          background: "var(--color-bg-secondary)",
+          textAlign: "center",
+        }}
+      >
+        <p className="text-muted" style={{ margin: 0 }}>
+          You&apos;re offline. Connect to leave your mark.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="stack">
