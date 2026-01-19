@@ -214,24 +214,41 @@ export default async function CairnPage({ params }: Props) {
             />
           </Card>
 
-          {isCreator && value.shortCode && (
+          {isCreator && (
             <Card title="Share" mode="left">
-              <div className="stack">
-                <span className="text-xs text-muted uppercase">Short URL</span>
-                <div
-                  style={{
-                    padding: "var(--space-3)",
-                    border: "1px solid var(--color-border)",
-                    background: "var(--color-bg-secondary)",
-                    fontFamily: "var(--font-family-mono)",
-                    fontSize: "var(--text-sm)",
-                  }}
-                >
-                  cairn.garden/c/{value.shortCode}
+              <div className="stack" style={{ gap: "var(--space-4)" }}>
+                {value.shortCode && (
+                  <div className="stack">
+                    <span className="text-xs text-muted uppercase">Short URL</span>
+                    <div
+                      style={{
+                        padding: "var(--space-3)",
+                        border: "1px solid var(--color-border)",
+                        background: "var(--color-bg-secondary)",
+                        fontFamily: "var(--font-family-mono)",
+                        fontSize: "var(--text-sm)",
+                      }}
+                    >
+                      cairn.garden/c/{value.shortCode}
+                    </div>
+                  </div>
+                )}
+                <div className="stack">
+                  <span className="text-xs text-muted uppercase">QR Code</span>
+                  <Link
+                    href={`/c/${decodedHandle}/${decodedCairnName}/qr`}
+                    style={{
+                      padding: "var(--space-3)",
+                      border: "1px solid var(--color-border)",
+                      textAlign: "center",
+                    }}
+                  >
+                    Generate QR Code
+                  </Link>
+                  <p className="text-xs text-muted">
+                    Print a QR code to link to this cairn.
+                  </p>
                 </div>
-                <p className="text-xs text-muted">
-                  Use this short URL for sharing or QR codes.
-                </p>
               </div>
             </Card>
           )}
