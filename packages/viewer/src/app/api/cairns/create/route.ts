@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCairnAgent } from "@/lib/session";
+import { getCairnAgent, getSession } from "@/lib/session";
+import { enableCreatorTracking } from "@/lib/visitor-tracking";
+import { generateUniqueShortCode, storeShortCode } from "@/lib/short-codes";
 
 export async function POST(request: NextRequest) {
-  const cairnAgent = await getCairnAgent();
+  const [cairnAgent, session] = await Promise.all([
+    getCairnAgent(),
+    getSession(),
+  ]);
 
-  if (!cairnAgent) {
+  if (!cairnAgent || !session) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
   try {
     const body = await request.json();
-    const { name, title, type, description, blessing, visitorTracking, showVisitorCount } = body;
+    const { name, title, type, description, imagery, imageAlt, blessing, visitorTracking, showVisitorCount } = body;
 
     if (!name || !title || !type) {
       return NextResponse.json(
@@ -19,15 +24,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Generate short code before creating cairn so it can be included in the record
+    const shortCode = await generateUniqueShortCode();
+
     const cairn = await cairnAgent.createCairn({
       name,
       title,
       type,
       description,
+      shortCode,
+      imagery,
+      imageAlt,
       blessing,
       visitorTracking,
       showVisitorCount,
     });
+
+    // Store short code mapping in Redis for fast lookups
+    if (!("isMock" in session)) {
+      await storeShortCode(shortCode, {
+        cairnUri: cairn.uri,
+        creatorDid: session.did,
+        creatorHandle: session.handle || session.did,
+        cairnName: name,
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    // Enable visitor tracking for this creator if tracking is enabled on the cairn
+    if (visitorTracking?.enabled && !("isMock" in session)) {
+      await enableCreatorTracking(session.did);
+    }
 
     return NextResponse.json({
       success: true,

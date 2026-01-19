@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSession, getCairnAgent } from "@/lib/session";
 import { ActionBar, Button, Card } from "@/components/srcl";
+
+export const metadata: Metadata = {
+  title: "Dashboard | Cairn",
+  description: "Manage your cairns and blessings",
+};
 
 const CAIRN_SYMBOLS: Record<string, string> = {
   prayer: "🙏",

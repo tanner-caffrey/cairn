@@ -4,6 +4,8 @@ import { ActionBar, Card } from "@/components/srcl";
 import { LoginForm } from "./login-form";
 import { isMockMode } from "@/lib/mock-data";
 
+export const dynamic = "force-dynamic";
+
 export default function LoginPage() {
   const mockAvailable = isMockMode();
   return (
