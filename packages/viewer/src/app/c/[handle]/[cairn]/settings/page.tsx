@@ -1,0 +1,115 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { CairnAgent } from "@cairn-garden/sdk";
+import { SettingsForm } from "./settings-form";
+import { getSession } from "@/lib/session";
+import { getAgentForHandle, resolveDidToHandle } from "@/lib/pds";
+import { ActionBar, Card } from "@/components/srcl";
+import { isMockMode, MOCK_USER } from "@/lib/mock-data";
+import { getMockCairnAgent } from "@/lib/mock-agent";
+
+interface Props {
+  params: Promise<{
+    handle: string;
+    cairn: string;
+  }>;
+}
+
+async function getCairn(handle: string, cairnName: string) {
+  if (isMockMode() && (handle === MOCK_USER.handle || handle === MOCK_USER.did)) {
+    const mockAgent = getMockCairnAgent();
+    return mockAgent.getCairn(handle, cairnName);
+  }
+
+  const agent = await getAgentForHandle(handle);
+  if (!agent) {
+    return null;
+  }
+
+  const cairnAgent = new CairnAgent({ agent });
+
+  try {
+    return await cairnAgent.getCairn(handle, cairnName);
+  } catch (error) {
+    console.error("Failed to fetch cairn:", error);
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { handle, cairn: cairnName } = await params;
+  const decodedHandle = decodeURIComponent(handle);
+  const decodedCairnName = decodeURIComponent(cairnName);
+
+  const cairn = await getCairn(decodedHandle, decodedCairnName);
+
+  if (!cairn) {
+    return {
+      title: "Cairn Not Found",
+    };
+  }
+
+  return {
+    title: `Settings - ${cairn.value.title} | Cairn`,
+    description: `Configure settings for ${cairn.value.title}`,
+  };
+}
+
+export default async function CairnSettingsPage({ params }: Props) {
+  const { handle, cairn: cairnName } = await params;
+  const decodedHandle = decodeURIComponent(handle);
+  const decodedCairnName = decodeURIComponent(cairnName);
+
+  // Redirect DID to handle
+  if (decodedHandle.startsWith("did:")) {
+    const resolvedHandle = await resolveDidToHandle(decodedHandle);
+    if (resolvedHandle) {
+      redirect(`/c/${encodeURIComponent(resolvedHandle)}/${encodeURIComponent(decodedCairnName)}/settings`);
+    }
+  }
+
+  const [cairn, session] = await Promise.all([
+    getCairn(decodedHandle, decodedCairnName),
+    getSession(),
+  ]);
+
+  if (!cairn) {
+    notFound();
+  }
+
+  // Must be logged in
+  if (!session) {
+    redirect("/login");
+  }
+
+  // Must be the creator
+  const creatorDid = cairn.uri.split("/")[2];
+  if (session.did !== creatorDid) {
+    redirect(`/c/${decodedHandle}/${decodedCairnName}`);
+  }
+
+  return (
+    <div className="page">
+      <ActionBar
+        left={
+          <Link href="/dashboard" style={{ textDecoration: "none" }}>
+            Cairn
+          </Link>
+        }
+      />
+
+      <main className="page-content">
+        <div className="stack" style={{ gap: "var(--space-8)" }}>
+          <Card title="Cairn Settings">
+            <SettingsForm
+              cairnUri={cairn.uri}
+              cairn={cairn.value}
+              handle={decodedHandle}
+            />
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}

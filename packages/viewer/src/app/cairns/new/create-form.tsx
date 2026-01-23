@@ -290,7 +290,7 @@ export function CreateCairnForm() {
             <p className="text-xs text-muted" style={{ margin: 0 }}>
               Enabling visitor tracking allows cairn.garden to record visitors on your behalf.
               Your session will be used to write visitor records to your ATProto repo.
-              You can disable this anytime from your dashboard.
+              You can change these settings anytime from your cairn&apos;s settings page.
             </p>
           </div>
         )}

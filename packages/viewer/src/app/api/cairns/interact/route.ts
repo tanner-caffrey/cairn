@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCairnAgent, getSession } from "@/lib/session";
 import { recordVisitor } from "@/lib/visitor-tracking";
 import { CairnAgent } from "@cairn-garden/sdk";
-import { getAgentForHandle } from "@/lib/pds";
+import { getAgentForHandle, resolveDidToHandle } from "@/lib/pds";
 
 export async function POST(request: NextRequest) {
   const [cairnAgent, session] = await Promise.all([
@@ -49,12 +49,16 @@ export async function POST(request: NextRequest) {
 
     // Record visitor if tracking is enabled (don't fail the interaction if this fails)
     if (cairn && !("isMock" in session)) {
+      // Resolve visitor's handle from their DID
+      const visitorHandle = await resolveDidToHandle(session.did);
+
       const visitorResult = await recordVisitor({
         cairnUri,
         creatorDid,
         interactionUri: interaction.uri,
         visitorInfo: {
           did: session.did,
+          handle: visitorHandle || undefined,
         },
         content,
         trackingConfig: cairn.value.visitorTracking,

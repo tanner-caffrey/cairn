@@ -250,6 +250,22 @@ export default async function CairnPage({ params }: Props) {
                     Print a QR code to link to this cairn.
                   </p>
                 </div>
+                <div className="stack">
+                  <span className="text-xs text-muted uppercase">Settings</span>
+                  <Link
+                    href={`/c/${decodedHandle}/${decodedCairnName}/settings`}
+                    style={{
+                      padding: "var(--space-3)",
+                      border: "1px solid var(--color-border)",
+                      textAlign: "center",
+                    }}
+                  >
+                    Configure Cairn
+                  </Link>
+                  <p className="text-xs text-muted">
+                    Edit title, tracking, and blessing settings.
+                  </p>
+                </div>
               </div>
             </Card>
           )}
