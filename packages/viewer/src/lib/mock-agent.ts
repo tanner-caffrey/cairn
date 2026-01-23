@@ -6,6 +6,7 @@ import type {
   VisitorRecord,
   ListRecordsResponse,
   CreateCairnInput,
+  UpdateCairnInput,
   InteractInput,
   BlobRef,
 } from "@cairn-garden/sdk";
@@ -81,6 +82,32 @@ export class MockCairnAgent {
     };
     this.cairns.unshift(record);
     return record;
+  }
+
+  async updateCairn(uri: string, input: UpdateCairnInput): Promise<CairnRecord> {
+    const index = this.cairns.findIndex((c) => c.uri === uri);
+    if (index === -1) {
+      throw new Error("Cairn not found");
+    }
+
+    const existing = this.cairns[index];
+    const updatedRecord: CairnRecord = {
+      uri: existing.uri,
+      cid: `mock-cid-updated-${Date.now()}`,
+      value: {
+        ...existing.value,
+        title: input.title ?? existing.value.title,
+        description: input.description ?? existing.value.description,
+        imagery: input.imagery === null ? undefined : (input.imagery ?? existing.value.imagery),
+        imageAlt: input.imageAlt === null ? undefined : (input.imageAlt ?? existing.value.imageAlt),
+        blessing: input.blessing ?? existing.value.blessing,
+        visitorTracking: input.visitorTracking ?? existing.value.visitorTracking,
+        showVisitorCount: input.showVisitorCount ?? existing.value.showVisitorCount,
+      },
+    };
+
+    this.cairns[index] = updatedRecord;
+    return updatedRecord;
   }
 
   async interact(cairnUri: string, input: InteractInput = {}): Promise<InteractionRecord> {

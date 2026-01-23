@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSession, getCairnAgent } from "@/lib/session";
+import { resolveDidToHandle } from "@/lib/pds";
 import { ActionBar, Button, Card } from "@/components/srcl";
 
 export const metadata: Metadata = {
@@ -24,8 +25,17 @@ export default async function DashboardPage() {
   }
 
   const isMock = "isMock" in session && session.isMock;
-  const userIdentifier = isMock && "handle" in session ? session.handle : session.did;
-  const displayName = isMock && "handle" in session ? session.handle : session.did;
+
+  // Resolve handle from DID for real sessions
+  let userHandle: string | null = null;
+  if (isMock && "handle" in session) {
+    userHandle = session.handle;
+  } else {
+    userHandle = await resolveDidToHandle(session.did);
+  }
+
+  const userIdentifier = userHandle || session.did;
+  const displayName = userHandle ? `@${userHandle}` : session.did;
 
   const cairnAgent = await getCairnAgent();
 
@@ -118,27 +128,47 @@ export default async function DashboardPage() {
               {cairns.records.length > 0 ? (
                 <div className="stack" style={{ gap: "var(--space-2)", marginTop: "var(--space-4)" }}>
                   {cairns.records.map((record) => (
-                    <Link
+                    <div
                       key={record.uri}
-                      href={`/c/${userIdentifier}/${record.value.name}`}
                       style={{
                         display: "flex",
                         alignItems: "center",
                         gap: "var(--space-3)",
                         padding: "var(--space-3)",
                         border: "1px solid var(--color-border-muted)",
-                        textDecoration: "none",
                       }}
                     >
-                      <span className="text-xl">{CAIRN_SYMBOLS[record.value.type] || "🪨"}</span>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ margin: 0 }}>{record.value.title}</p>
-                        <p className="text-xs text-muted" style={{ margin: 0 }}>
-                          {record.value.type} · /{record.value.name}
-                        </p>
-                      </div>
-                      <span className="text-muted">→</span>
-                    </Link>
+                      <Link
+                        href={`/c/${userIdentifier}/${record.value.name}`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "var(--space-3)",
+                          flex: 1,
+                          minWidth: 0,
+                          textDecoration: "none",
+                        }}
+                      >
+                        <span className="text-xl">{CAIRN_SYMBOLS[record.value.type] || "🪨"}</span>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <p style={{ margin: 0 }}>{record.value.title}</p>
+                          <p className="text-xs text-muted" style={{ margin: 0 }}>
+                            {record.value.type} · /{record.value.name}
+                          </p>
+                        </div>
+                      </Link>
+                      <Link
+                        href={`/c/${userIdentifier}/${record.value.name}/settings`}
+                        style={{
+                          padding: "var(--space-2)",
+                          color: "var(--color-text-muted)",
+                          textDecoration: "none",
+                        }}
+                        title="Settings"
+                      >
+                        ⚙
+                      </Link>
+                    </div>
                   ))}
                 </div>
               ) : (

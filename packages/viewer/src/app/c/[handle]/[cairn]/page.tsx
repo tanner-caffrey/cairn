@@ -46,7 +46,30 @@ async function getVisitors(cairnUri: string): Promise<VisitorRecord[]> {
 
   try {
     const result = await cairnAgent.getVisitors(cairnUri);
-    return result.records;
+
+    // Resolve current handles for all visitors with DIDs
+    const visitorsWithResolvedHandles = await Promise.all(
+      result.records.map(async (visitor) => {
+        if (visitor.value.visitor?.did) {
+          const currentHandle = await resolveDidToHandle(visitor.value.visitor.did);
+          if (currentHandle) {
+            return {
+              ...visitor,
+              value: {
+                ...visitor.value,
+                visitor: {
+                  ...visitor.value.visitor,
+                  handle: currentHandle,
+                },
+              },
+            };
+          }
+        }
+        return visitor;
+      })
+    );
+
+    return visitorsWithResolvedHandles;
   } catch (error) {
     console.error("Failed to fetch visitors:", error);
     return [];
@@ -248,6 +271,22 @@ export default async function CairnPage({ params }: Props) {
                   </Link>
                   <p className="text-xs text-muted">
                     Print a QR code to link to this cairn.
+                  </p>
+                </div>
+                <div className="stack">
+                  <span className="text-xs text-muted uppercase">Settings</span>
+                  <Link
+                    href={`/c/${decodedHandle}/${decodedCairnName}/settings`}
+                    style={{
+                      padding: "var(--space-3)",
+                      border: "1px solid var(--color-border)",
+                      textAlign: "center",
+                    }}
+                  >
+                    Configure Cairn
+                  </Link>
+                  <p className="text-xs text-muted">
+                    Edit title, tracking, and blessing settings.
                   </p>
                 </div>
               </div>

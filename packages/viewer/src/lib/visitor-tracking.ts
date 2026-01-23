@@ -179,7 +179,23 @@ export async function recordVisitor(params: {
   // Build content preview
   let contentPreview: string | undefined;
   if (fields.includePreview && content) {
-    const contentStr = typeof content === "string" ? content : JSON.stringify(content);
+    // Extract meaningful text from content object
+    let contentStr: string;
+    if (typeof content === "string") {
+      contentStr = content;
+    } else if (content && typeof content === "object") {
+      // Extract text from common content fields
+      const contentObj = content as Record<string, unknown>;
+      contentStr = (contentObj.text as string)
+        || (contentObj.message as string)
+        || (contentObj.intention as string)
+        || (contentObj.statement as string)
+        || (contentObj.offering as string)
+        || (contentObj.note as string)
+        || "";
+    } else {
+      contentStr = "";
+    }
     contentPreview = contentStr.slice(0, fields.previewLength);
   }
 
