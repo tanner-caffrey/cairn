@@ -46,7 +46,30 @@ async function getVisitors(cairnUri: string): Promise<VisitorRecord[]> {
 
   try {
     const result = await cairnAgent.getVisitors(cairnUri);
-    return result.records;
+
+    // Resolve current handles for all visitors with DIDs
+    const visitorsWithResolvedHandles = await Promise.all(
+      result.records.map(async (visitor) => {
+        if (visitor.value.visitor?.did) {
+          const currentHandle = await resolveDidToHandle(visitor.value.visitor.did);
+          if (currentHandle) {
+            return {
+              ...visitor,
+              value: {
+                ...visitor.value,
+                visitor: {
+                  ...visitor.value.visitor,
+                  handle: currentHandle,
+                },
+              },
+            };
+          }
+        }
+        return visitor;
+      })
+    );
+
+    return visitorsWithResolvedHandles;
   } catch (error) {
     console.error("Failed to fetch visitors:", error);
     return [];
