@@ -9,8 +9,13 @@ const ALLOWED_HANDLES = [
 /**
  * Check if a handle is on the allowlist.
  * Also checks ALLOWED_HANDLES env var (comma-separated) for additional handles.
+ * Set BYPASS_ALLOWLIST=true to allow all users.
  */
 export function isHandleAllowed(handle: string): boolean {
+  if (process.env.BYPASS_ALLOWLIST === "true") {
+    return true;
+  }
+
   const normalizedHandle = handle.toLowerCase().replace(/^@/, "");
 
   // Check hardcoded list
