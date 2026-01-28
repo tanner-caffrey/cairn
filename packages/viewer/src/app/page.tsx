@@ -21,15 +21,18 @@ export default function Home() {
                 Digital shrines for prayer, memory, offering, and witness.
               </p>
               <p className="text-muted">
-                Cairn lets you create sacred spaces on the decentralized web.
+                Cairn lets you create meaningful spaces on the decentralized web.
                 Build shrines that others can visit, leave offerings, and
-                receive blessings.
+                receive blessings. Connect with the physical world and each other.
+                Cairns can be for anything - meaningful, silly, or somewhere in between. 
+                Note: Cairn is in active development and may change significantly. 
+                Though we strive to allow compatibility of cairns over time, we cannot guarantee it.
               </p>
             </div>
           </Card>
 
           <div style={{ marginTop: "var(--space-8)" }}>
-            <Card title="Shrine Types">
+            <Card title="Cairn Templates">
               <div className="grid grid-2">
                 <div className="stack" style={{ gap: "var(--space-2)" }}>
                   <span className="text-xl">🙏</span>
@@ -42,7 +45,7 @@ export default function Home() {
                   <span className="text-xl">🕯️</span>
                   <strong>Memorial</strong>
                   <span className="text-muted text-xs">
-                    Honor those who have passed
+                    Honor those important to you
                   </span>
                 </div>
                 <div className="stack" style={{ gap: "var(--space-2)" }}>
@@ -56,7 +59,7 @@ export default function Home() {
                   <span className="text-xl">👁️</span>
                   <strong>Witness</strong>
                   <span className="text-muted text-xs">
-                    Bear witness to events
+                    Bear witness to cats (or anything else)
                   </span>
                 </div>
               </div>
