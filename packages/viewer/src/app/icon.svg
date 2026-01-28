@@ -1,0 +1,18 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Cairn logo - D variation, second stone shifted right -->
+
+  <!-- Bottom stone - solid base -->
+  <path d="M8 94 Q2 84 14 78 Q34 74 60 74 Q80 74 92 82 Q98 90 90 96 Q50 100 8 94 Z" fill="#4a5568"/>
+
+  <!-- Second stone - shifted right -->
+  <path d="M26 72 Q20 62 30 54 L42 50 L64 50 L74 54 Q82 62 76 72 Q52 77 26 72 Z" fill="#4a5568"/>
+
+  <!-- Third stone - offset right to counterbalance -->
+  <path d="M36 48 Q30 38 40 32 L50 29 L62 29 L70 34 Q76 42 70 50 Q54 54 36 48 Z" fill="#4a5568"/>
+
+  <!-- Fourth stone - back left -->
+  <path d="M38 30 Q34 22 42 16 L50 14 L56 14 Q64 18 62 28 Q52 34 38 30 Z" fill="#4a5568"/>
+
+  <!-- Fifth stone - center -->
+  <path d="M46 16 Q44 10 50 6 L54 5 Q60 6 60 12 Q60 18 54 20 Q48 20 46 16 Z" fill="#4a5568"/>
+</svg>
