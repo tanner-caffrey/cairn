@@ -1,12 +1,19 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ActionBar, Card } from "@/components/srcl";
 import { LoginForm } from "./login-form";
 import { isMockMode } from "@/lib/mock-data";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const session = await getSession();
+  if (session) {
+    redirect("/dashboard");
+  }
+
   const mockAvailable = isMockMode();
   return (
     <div className="page">
