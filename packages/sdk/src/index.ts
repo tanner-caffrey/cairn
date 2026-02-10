@@ -18,5 +18,6 @@ export type {
   CairnVisitor,
   BlessingConfig,
   VisitorTrackingConfig,
+  ThemeConfig,
   BlobRef,
 } from './types.js'

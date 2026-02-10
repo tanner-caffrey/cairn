@@ -97,6 +97,14 @@ export default async function CairnSettingsPage({ params }: Props) {
             Cairn
           </Link>
         }
+        right={
+          <Link
+            href={`/c/${decodedHandle}/${decodedCairnName}`}
+            style={{ textDecoration: "none", fontSize: "var(--font-size-sm)" }}
+          >
+            View Cairn →
+          </Link>
+        }
       />
 
       <main className="page-content">

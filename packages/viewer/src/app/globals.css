@@ -222,3 +222,52 @@ code, pre {
 .mb-8 { margin-bottom: var(--space-8); }
 .p-4 { padding: var(--space-4); }
 .p-8 { padding: var(--space-8); }
+
+/* Cairn theming - uses CSS custom properties set inline */
+.cairn-themed {
+  background-color: var(--cairn-bg, var(--color-bg));
+  color: var(--cairn-text, var(--color-fg));
+  font-family: var(--cairn-font, var(--font-family-mono));
+}
+
+.cairn-themed .text-muted {
+  color: var(--cairn-accent, var(--color-fg-muted));
+}
+
+.cairn-themed .text-subtle {
+  color: var(--cairn-accent, var(--color-fg-subtle));
+}
+
+/* Card styling within themed context */
+.cairn-themed [class*="card"] {
+  border-color: var(--cairn-accent, var(--color-border));
+}
+
+/* Links in themed context */
+.cairn-themed a {
+  color: var(--cairn-text, var(--color-fg));
+}
+
+/* Inputs and buttons in themed context */
+.cairn-themed input,
+.cairn-themed textarea,
+.cairn-themed select {
+  background-color: transparent;
+  color: var(--cairn-text, var(--color-fg));
+  border-color: var(--cairn-accent, var(--color-border));
+}
+
+.cairn-themed input::placeholder,
+.cairn-themed textarea::placeholder {
+  color: var(--cairn-accent, var(--color-fg-muted));
+}
+
+.cairn-themed button {
+  background-color: var(--cairn-text, var(--color-accent));
+  color: var(--cairn-bg, var(--color-accent-fg));
+  border-color: var(--cairn-text, var(--color-accent));
+}
+
+.cairn-themed button:disabled {
+  opacity: 0.5;
+}

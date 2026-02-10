@@ -70,6 +70,11 @@ type Main = {
   showVisitorCount?: boolean
 
   /**
+   * Visual theme configuration
+   */
+  theme?: ThemeConfig
+
+  /**
    * When the cairn was created
    */
   createdAt: l.Datetime
@@ -103,6 +108,7 @@ const main = /*#__PURE__*/ l.record<'tid', Main>(
         (() => visitorTrackingConfig) as any,
       ),
       showVisitorCount: /*#__PURE__*/ l.boolean(),
+      theme: /*#__PURE__*/ l.ref<ThemeConfig>((() => themeConfig) as any),
       createdAt: /*#__PURE__*/ l.string({ format: 'datetime' }),
     },
     { required: ['name', 'type', 'title', 'createdAt'] },
@@ -224,3 +230,72 @@ const visitorTrackingConfig =
   )
 
 export { visitorTrackingConfig }
+
+/**
+ * Visual styling configuration for the cairn
+ */
+type ThemeConfig = {
+  $type?: 'garden.cairn.definition#themeConfig'
+
+  /**
+   * Preset theme name
+   */
+  preset?:
+    | 'default'
+    | 'light'
+    | 'forest'
+    | 'ocean'
+    | 'sunset'
+    | 'midnight'
+    | l.UnknownString
+
+  /**
+   * Background color (hex, e.g. #000000)
+   */
+  backgroundColor?: string
+
+  /**
+   * Text color (hex)
+   */
+  textColor?: string
+
+  /**
+   * Accent color (hex)
+   */
+  accentColor?: string
+
+  /**
+   * Font family
+   */
+  fontFamily?: 'sans' | 'serif' | 'mono' | l.UnknownString
+}
+
+export type { ThemeConfig }
+
+/**
+ * Visual styling configuration for the cairn
+ */
+const themeConfig = /*#__PURE__*/ l.typedObject<ThemeConfig>(
+  $nsid,
+  'themeConfig',
+  /*#__PURE__*/ l.object({
+    preset: /*#__PURE__*/ l.string({
+      knownValues: [
+        'default',
+        'light',
+        'forest',
+        'ocean',
+        'sunset',
+        'midnight',
+      ],
+    }),
+    backgroundColor: /*#__PURE__*/ l.string({ maxLength: 7 }),
+    textColor: /*#__PURE__*/ l.string({ maxLength: 7 }),
+    accentColor: /*#__PURE__*/ l.string({ maxLength: 7 }),
+    fontFamily: /*#__PURE__*/ l.string({
+      knownValues: ['sans', 'serif', 'mono'],
+    }),
+  }),
+)
+
+export { themeConfig }

@@ -96,6 +96,9 @@ function Input({
             isPlaceholderVisible && styles.placeholder
           )}
         >
+          {isFocused && isPlaceholderVisible && (
+            <span className={classNames(styles.block, isBlink && styles.blink)} />
+          )}
           {beforeCaretText}
           {isFocused && !isPlaceholderVisible && (
             <span className={classNames(styles.block, isBlink && styles.blink)} />

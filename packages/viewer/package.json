@@ -3,6 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
+    "predev": "docker compose -f ../../docker-compose.yml up -d",
     "dev": "next dev",
     "build": "npm run build --prefix ../sdk && npm run build --prefix ../oauth && next build",
     "start": "next start",

@@ -157,6 +157,7 @@ export class CairnAgent {
       blessing: input.blessing,
       visitorTracking: input.visitorTracking,
       showVisitorCount: input.showVisitorCount,
+      theme: input.theme,
       createdAt: new Date().toISOString(),
     }
 
@@ -195,6 +196,7 @@ export class CairnAgent {
       blessing: input.blessing ?? existing.value.blessing,
       visitorTracking: input.visitorTracking ?? existing.value.visitorTracking,
       showVisitorCount: input.showVisitorCount ?? existing.value.showVisitorCount,
+      theme: input.theme ?? existing.value.theme,
     }
 
     const response = await this.agent.com.atproto.repo.putRecord({

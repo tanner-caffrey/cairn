@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { cairnUri, title, description, imagery, imageAlt, blessing, visitorTracking, showVisitorCount } = body;
+    const { cairnUri, title, description, imagery, imageAlt, blessing, visitorTracking, showVisitorCount, theme } = body;
 
     if (!cairnUri) {
       return NextResponse.json(
@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
       blessing,
       visitorTracking,
       showVisitorCount,
+      theme,
     });
 
     // Update creator tracking based on new settings

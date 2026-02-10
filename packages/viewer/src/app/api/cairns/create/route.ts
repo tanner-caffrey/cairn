@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCairnAgent, getSession } from "@/lib/session";
 import { enableCreatorTracking } from "@/lib/visitor-tracking";
-import { generateUniqueShortCode, storeShortCode } from "@/lib/short-codes";
+import { generateUniqueShortCode, generateShortCode, storeShortCode } from "@/lib/short-codes";
 
 export async function POST(request: NextRequest) {
   const [cairnAgent, session] = await Promise.all([
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { name, title, type, description, imagery, imageAlt, blessing, visitorTracking, showVisitorCount } = body;
+    const { name, title, type, description, imagery, imageAlt, blessing, visitorTracking, showVisitorCount, theme } = body;
 
     if (!name || !title || !type) {
       return NextResponse.json(
@@ -25,7 +25,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate short code before creating cairn so it can be included in the record
-    const shortCode = await generateUniqueShortCode();
+    // In mock mode, skip Redis uniqueness check
+    const isMock = "isMock" in session;
+    const shortCode = isMock ? generateShortCode() : await generateUniqueShortCode();
 
     const cairn = await cairnAgent.createCairn({
       name,
@@ -38,10 +40,11 @@ export async function POST(request: NextRequest) {
       blessing,
       visitorTracking,
       showVisitorCount,
+      theme,
     });
 
     // Store short code mapping in Redis for fast lookups
-    if (!("isMock" in session)) {
+    if (!isMock) {
       await storeShortCode(shortCode, {
         cairnUri: cairn.uri,
         creatorDid: session.did,
@@ -52,7 +55,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Enable visitor tracking for this creator if tracking is enabled on the cairn
-    if (visitorTracking?.enabled && !("isMock" in session)) {
+    if (visitorTracking?.enabled && !isMock) {
       await enableCreatorTracking(session.did);
     }
 

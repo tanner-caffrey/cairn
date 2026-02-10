@@ -64,6 +64,11 @@
             "type": "boolean",
             "description": "Whether to display visitor count publicly"
           },
+          "theme": {
+            "type": "ref",
+            "ref": "#themeConfig",
+            "description": "Visual theme configuration"
+          },
           "createdAt": {
             "type": "string",
             "format": "datetime",
@@ -122,6 +127,37 @@
           "type": "string",
           "knownValues": ["private", "creator-only", "public"],
           "description": "Who can view visitor records"
+        }
+      }
+    },
+    "themeConfig": {
+      "type": "object",
+      "description": "Visual styling configuration for the cairn",
+      "properties": {
+        "preset": {
+          "type": "string",
+          "knownValues": ["default", "light", "forest", "ocean", "sunset", "midnight"],
+          "description": "Preset theme name"
+        },
+        "backgroundColor": {
+          "type": "string",
+          "maxLength": 7,
+          "description": "Background color (hex, e.g. #000000)"
+        },
+        "textColor": {
+          "type": "string",
+          "maxLength": 7,
+          "description": "Text color (hex)"
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 7,
+          "description": "Accent color (hex)"
+        },
+        "fontFamily": {
+          "type": "string",
+          "knownValues": ["sans", "serif", "mono"],
+          "description": "Font family"
         }
       }
     }

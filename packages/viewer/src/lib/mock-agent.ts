@@ -77,6 +77,7 @@ export class MockCairnAgent {
         blessing: input.blessing,
         visitorTracking: input.visitorTracking,
         showVisitorCount: input.showVisitorCount,
+        theme: input.theme,
         createdAt: new Date().toISOString(),
       },
     };
@@ -103,6 +104,7 @@ export class MockCairnAgent {
         blessing: input.blessing ?? existing.value.blessing,
         visitorTracking: input.visitorTracking ?? existing.value.visitorTracking,
         showVisitorCount: input.showVisitorCount ?? existing.value.showVisitorCount,
+        theme: input.theme ?? existing.value.theme,
       },
     };
 
@@ -197,11 +199,12 @@ export class MockCairnAgent {
   }
 }
 
-let mockAgentInstance: MockCairnAgent | null = null;
+// Use globalThis to persist across Next.js hot reloads in dev
+const globalForMock = globalThis as unknown as { mockCairnAgent?: MockCairnAgent };
 
 export function getMockCairnAgent(): MockCairnAgent {
-  if (!mockAgentInstance) {
-    mockAgentInstance = new MockCairnAgent();
+  if (!globalForMock.mockCairnAgent) {
+    globalForMock.mockCairnAgent = new MockCairnAgent();
   }
-  return mockAgentInstance;
+  return globalForMock.mockCairnAgent;
 }

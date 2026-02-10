@@ -14,6 +14,14 @@ export interface VisitorTrackingConfig {
   visibility?: 'private' | 'creator-only' | 'public'
 }
 
+export interface ThemeConfig {
+  preset?: 'default' | 'light' | 'forest' | 'ocean' | 'sunset' | 'midnight'
+  backgroundColor?: string
+  textColor?: string
+  accentColor?: string
+  fontFamily?: 'sans' | 'serif' | 'mono'
+}
+
 export interface BlessingContent {
   text?: string
   symbol?: string
@@ -44,6 +52,7 @@ export interface CairnDefinition {
   blessing?: BlessingConfig
   visitorTracking?: VisitorTrackingConfig
   showVisitorCount?: boolean
+  theme?: ThemeConfig
   createdAt: string
 }
 
@@ -95,6 +104,7 @@ export interface CreateCairnInput {
   blessing?: BlessingConfig
   visitorTracking?: VisitorTrackingConfig
   showVisitorCount?: boolean
+  theme?: ThemeConfig
 }
 
 export interface UpdateCairnInput {
@@ -105,6 +115,7 @@ export interface UpdateCairnInput {
   blessing?: BlessingConfig
   visitorTracking?: VisitorTrackingConfig
   showVisitorCount?: boolean
+  theme?: ThemeConfig
 }
 
 export interface InteractInput {

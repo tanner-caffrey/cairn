@@ -5,6 +5,7 @@ import { CairnAgent, type VisitorRecord, getBlobUrl, getCidFromBlobRef } from "@
 import { InteractionForm } from "./interaction-form";
 import { getSession, getCairnAgent } from "@/lib/session";
 import { getAgentForHandle, resolveDidToHandle } from "@/lib/pds";
+import { getThemeStyles } from "@/lib/themes";
 import { ActionBar, Card } from "@/components/srcl";
 import { isMockMode, MOCK_USER } from "@/lib/mock-data";
 import { getMockCairnAgent } from "@/lib/mock-agent";
@@ -164,9 +165,10 @@ export default async function CairnPage({ params }: Props) {
   }
 
   const { value } = cairn;
+  const themeStyles = getThemeStyles(value.theme);
 
   return (
-    <div className="page">
+    <div className="page cairn-themed" style={themeStyles}>
       <ActionBar
         left={
           <Link href={session ? "/dashboard" : "/"} style={{ textDecoration: "none" }}>
