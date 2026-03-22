@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, Input } from "@/components/srcl";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 
 interface Props {
   mockAvailable?: boolean;
@@ -52,7 +53,7 @@ export function LoginForm({ mockAvailable }: Props) {
         throw new Error("Mock login failed");
       }
 
-      router.push("/dashboard");
+      router.push("/journal");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Mock login failed");
       setLoading(false);
@@ -73,7 +74,7 @@ export function LoginForm({ mockAvailable }: Props) {
   const errorMessage = getErrorMessage();
 
   return (
-    <div className="stack">
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
       {errorMessage && (
         <div
           style={{
@@ -86,7 +87,7 @@ export function LoginForm({ mockAvailable }: Props) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="stack">
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
         <Input
           label="Your handle"
           value={handle}
@@ -98,7 +99,7 @@ export function LoginForm({ mockAvailable }: Props) {
           autoComplete="username"
         />
 
-        <Button type="submit" isDisabled={loading || !handle}>
+        <Button type="submit" disabled={loading || !handle}>
           {loading ? "Redirecting..." : "Continue"}
         </Button>
       </form>
@@ -112,14 +113,14 @@ export function LoginForm({ mockAvailable }: Props) {
           }}
         >
           <Button
-            theme="SECONDARY"
+            variant="secondary"
             onClick={handleMockLogin}
-            isDisabled={loading}
+            disabled={loading}
             style={{ width: "100%" }}
           >
             Use mock account (dev only)
           </Button>
-          <p className="text-xs text-muted text-center" style={{ marginTop: "var(--space-2)" }}>
+          <p className="meta" style={{ marginTop: "var(--space-2)", textAlign: "center" }}>
             pilgrim.test with sample cairns
           </p>
         </div>

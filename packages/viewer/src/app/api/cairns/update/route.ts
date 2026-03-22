@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCairnAgent, getSession } from "@/lib/session";
-import { enableCreatorTracking, disableCreatorTracking, isTrackingEnabled } from "@/lib/visitor-tracking";
 
 export async function POST(request: NextRequest) {
   const [cairnAgent, session] = await Promise.all([
@@ -14,7 +13,20 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { cairnUri, title, description, imagery, imageAlt, blessing, visitorTracking, showVisitorCount, theme } = body;
+    const {
+      cairnUri,
+      title,
+      description,
+      imagery,
+      imageAlt,
+      tags,
+      visibility,
+      location,
+      moderation,
+      tokenConfig,
+      blessingConfig,
+      theme,
+    } = body;
 
     if (!cairnUri) {
       return NextResponse.json(
@@ -37,28 +49,14 @@ export async function POST(request: NextRequest) {
       description,
       imagery,
       imageAlt,
-      blessing,
-      visitorTracking,
-      showVisitorCount,
+      tags,
+      visibility,
+      location,
+      moderation,
+      tokenConfig,
+      blessingConfig,
       theme,
     });
-
-    // Update creator tracking based on new settings
-    if (!("isMock" in session)) {
-      if (visitorTracking?.enabled) {
-        await enableCreatorTracking(session.did);
-      } else {
-        // Check if any other cairns have tracking enabled before disabling
-        const allCairns = await cairnAgent.listCairns(session.did);
-        const hasOtherTrackingEnabled = allCairns.records.some(
-          (cairn: { uri: string; value: { visitorTracking?: { enabled?: boolean } } }) =>
-            cairn.uri !== cairnUri && cairn.value.visitorTracking?.enabled
-        );
-        if (!hasOtherTrackingEnabled) {
-          await disableCreatorTracking(session.did);
-        }
-      }
-    }
 
     return NextResponse.json({
       success: true,

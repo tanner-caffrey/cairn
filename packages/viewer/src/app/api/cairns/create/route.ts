@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCairnAgent, getSession } from "@/lib/session";
-import { enableCreatorTracking } from "@/lib/visitor-tracking";
 import { generateUniqueShortCode, generateShortCode, storeShortCode } from "@/lib/short-codes";
 
 export async function POST(request: NextRequest) {
@@ -15,35 +14,49 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { name, title, type, description, imagery, imageAlt, blessing, visitorTracking, showVisitorCount, theme } = body;
+    const {
+      name,
+      title,
+      description,
+      imagery,
+      imageAlt,
+      tags,
+      visibility,
+      location,
+      moderation,
+      tokenConfig,
+      blessingConfig,
+      theme,
+    } = body;
 
-    if (!name || !title || !type) {
+    if (!name || !title) {
       return NextResponse.json(
-        { error: "Name, title, and type are required" },
+        { error: "Name and title are required" },
         { status: 400 }
       );
     }
 
-    // Generate short code before creating cairn so it can be included in the record
-    // In mock mode, skip Redis uniqueness check
-    const isMock = "isMock" in session;
-    const shortCode = isMock ? generateShortCode() : await generateUniqueShortCode();
-
     const cairn = await cairnAgent.createCairn({
       name,
       title,
-      type,
       description,
-      shortCode,
       imagery,
       imageAlt,
-      blessing,
-      visitorTracking,
-      showVisitorCount,
+      tags,
+      visibility,
+      location,
+      moderation,
+      tokenConfig,
+      blessingConfig,
       theme,
     });
 
     // Store short code mapping in Redis for fast lookups
+    const isMock = "isMock" in session;
+    const shortCode = isMock
+      ? generateShortCode()
+      : await generateUniqueShortCode();
+
     if (!isMock) {
       await storeShortCode(shortCode, {
         cairnUri: cairn.uri,
@@ -52,11 +65,6 @@ export async function POST(request: NextRequest) {
         cairnName: name,
         createdAt: new Date().toISOString(),
       });
-    }
-
-    // Enable visitor tracking for this creator if tracking is enabled on the cairn
-    if (visitorTracking?.enabled && !isMock) {
-      await enableCreatorTracking(session.did);
     }
 
     return NextResponse.json({
@@ -70,7 +78,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Create cairn error:", error);
     return NextResponse.json(
-      { error: "Failed to create cairn" },
+      { error: "Failed to plant cairn" },
       { status: 500 }
     );
   }

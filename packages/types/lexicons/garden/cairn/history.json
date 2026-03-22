@@ -15,11 +15,6 @@
             "format": "at-uri",
             "description": "Reference to the cairn that granted this blessing"
           },
-          "interaction": {
-            "type": "string",
-            "format": "at-uri",
-            "description": "Reference to the interaction that granted this blessing"
-          },
           "content": {
             "type": "ref",
             "ref": "#blessingContent",

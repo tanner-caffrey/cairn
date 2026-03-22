@@ -1,186 +1,58 @@
 /**
- * Suggested cairn types with predefined content schemas and configurations.
+ * Suggested tags and default configurations for common cairn use cases.
  *
- * These are not enforced - creators can define custom types and schemas.
- * They provide sensible defaults for common use cases.
+ * These are not enforced — creators can use any tags and any configuration.
+ * They provide sensible starting points.
  */
-
-export const CAIRN_TYPES = {
-  prayer: 'prayer',
-  memorial: 'memorial',
-  offering: 'offering',
-  witness: 'witness',
-} as const
-
-export type CairnType = (typeof CAIRN_TYPES)[keyof typeof CAIRN_TYPES]
 
 /**
- * Prayer cairn: A place for spiritual intentions.
- * Anonymous by default, simple text-only interaction.
+ * Commonly suggested tags for cairns
  */
-export const prayerSchema = {
-  $type: 'garden.cairn.contentSchema#prayer',
-  $version: 1,
-  fields: {
-    intention: {
-      type: 'string',
-      maxLength: 1000,
-      required: false,
-      placeholder: 'Your intention (optional)',
-    },
-  },
-} as const
+export const SUGGESTED_TAGS = [
+  'memorial',
+  'landmark',
+  'contemplative',
+  'personal',
+  'silly',
+  'sacred',
+] as const
 
-export const prayerDefaults = {
-  type: CAIRN_TYPES.prayer,
-  blessing: {
-    enabled: true,
-    symbol: '🙏',
-  },
-  visitorTracking: {
-    enabled: true,
-    preset: 'anonymous' as const,
-    fields: ['timestamp' as const],
-    visibility: 'private' as const,
-  },
-  showVisitorCount: true,
-}
+export type SuggestedTag = (typeof SUGGESTED_TAGS)[number]
 
 /**
- * Memorial cairn: A place to honor and remember.
- * Guestbook-style with optional name and message.
+ * Token symbols that can be used as defaults
  */
-export const memorialSchema = {
-  $type: 'garden.cairn.contentSchema#memorial',
-  $version: 1,
-  fields: {
-    name: {
-      type: 'string',
-      maxLength: 100,
-      required: false,
-      placeholder: 'Your name (optional)',
-    },
-    message: {
-      type: 'string',
-      maxLength: 2000,
-      required: false,
-      placeholder: 'Share a memory or message',
-    },
-    relationship: {
-      type: 'string',
-      maxLength: 100,
-      required: false,
-      placeholder: 'How you knew them',
-    },
-  },
+export const TOKEN_SYMBOLS = {
+  stone: 'stone',
+  flower: 'flower',
+  candle: 'candle',
+  leaf: 'leaf',
 } as const
 
-export const memorialDefaults = {
-  type: CAIRN_TYPES.memorial,
-  blessing: {
-    enabled: true,
-    symbol: '🕯️',
-  },
-  visitorTracking: {
-    enabled: true,
-    preset: 'guestbook' as const,
-    fields: ['timestamp' as const, 'identity' as const, 'preview' as const],
-    visibility: 'public' as const,
-  },
-  showVisitorCount: true,
-}
+export type TokenSymbol = (typeof TOKEN_SYMBOLS)[keyof typeof TOKEN_SYMBOLS]
 
 /**
- * Offering cairn: A place to leave symbolic gifts.
- * Tracks what visitors offer, public or private.
+ * Default blessing configuration
  */
-export const offeringSchema = {
-  $type: 'garden.cairn.contentSchema#offering',
-  $version: 1,
-  fields: {
-    offering: {
-      type: 'string',
-      maxLength: 500,
-      required: true,
-      placeholder: 'What do you offer?',
-    },
-    note: {
-      type: 'string',
-      maxLength: 1000,
-      required: false,
-      placeholder: 'A note with your offering',
-    },
-  },
-} as const
-
-export const offeringDefaults = {
-  type: CAIRN_TYPES.offering,
-  blessing: {
-    enabled: true,
-    symbol: '🌿',
-  },
-  visitorTracking: {
-    enabled: true,
-    preset: 'guestbook' as const,
-    fields: ['timestamp' as const, 'preview' as const],
-    visibility: 'creator-only' as const,
-  },
-  showVisitorCount: true,
-}
-
-/**
- * Witness cairn: A place to acknowledge a truth or event.
- * Full tracking, public visibility.
- */
-export const witnessSchema = {
-  $type: 'garden.cairn.contentSchema#witness',
-  $version: 1,
-  fields: {
-    statement: {
-      type: 'string',
-      maxLength: 2000,
-      required: false,
-      placeholder: 'I witness...',
-    },
-  },
-} as const
-
-export const witnessDefaults = {
-  type: CAIRN_TYPES.witness,
-  blessing: {
-    enabled: true,
-    symbol: '👁️',
-  },
-  visitorTracking: {
-    enabled: true,
-    preset: 'full' as const,
-    fields: [
-      'timestamp' as const,
-      'identity' as const,
-      'preview' as const,
-      'content' as const,
-    ],
-    visibility: 'public' as const,
-  },
-  showVisitorCount: true,
-}
-
-/**
- * All suggested schemas indexed by type
- */
-export const suggestedSchemas = {
-  [CAIRN_TYPES.prayer]: prayerSchema,
-  [CAIRN_TYPES.memorial]: memorialSchema,
-  [CAIRN_TYPES.offering]: offeringSchema,
-  [CAIRN_TYPES.witness]: witnessSchema,
+export const DEFAULT_BLESSING_CONFIG = {
+  enabled: false,
+  trigger: 'on-visit' as const,
 } as const
 
 /**
- * All suggested defaults indexed by type
+ * Default token configuration
  */
-export const suggestedDefaults = {
-  [CAIRN_TYPES.prayer]: prayerDefaults,
-  [CAIRN_TYPES.memorial]: memorialDefaults,
-  [CAIRN_TYPES.offering]: offeringDefaults,
-  [CAIRN_TYPES.witness]: witnessDefaults,
+export const DEFAULT_TOKEN_CONFIG = {
+  defaultSymbol: 'stone' as const,
+  allowText: true,
+  allowImage: true,
+  allowLink: true,
+  visitorChoosesSymbol: false,
+} as const
+
+/**
+ * Default moderation configuration
+ */
+export const DEFAULT_MODERATION_CONFIG = {
+  mode: 'review' as const,
 } as const

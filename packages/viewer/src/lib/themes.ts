@@ -15,49 +15,41 @@ export interface ResolvedTheme {
  */
 export const FONT_STACKS: Record<ResolvedTheme["fontFamily"], string> = {
   sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-  serif: 'Georgia, "Times New Roman", Times, serif',
+  serif:
+    'var(--font-libre-baskerville), "Libre Baskerville", Georgia, "Times New Roman", serif',
   mono: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
 };
 
 /**
  * Preset theme definitions
  */
-export const PRESET_THEMES: Record<NonNullable<ThemeConfig["preset"]>, ResolvedTheme> = {
-  default: {
-    backgroundColor: "#000000",
-    textColor: "#ffffff",
-    accentColor: "#888888",
+export const PRESET_THEMES: Record<
+  NonNullable<ThemeConfig["preset"]>,
+  ResolvedTheme
+> = {
+  "trail-dark": {
+    backgroundColor: "#2C231E",
+    textColor: "#E8DCC8",
+    accentColor: "#A08060",
     fontFamily: "mono",
   },
-  light: {
-    backgroundColor: "#ffffff",
-    textColor: "#1a1a1a",
-    accentColor: "#666666",
+  "quiet-light": {
+    backgroundColor: "#FAFAF7",
+    textColor: "#2A2A26",
+    accentColor: "#8A8478",
     fontFamily: "sans",
+  },
+  twilight: {
+    backgroundColor: "#1a1a2e",
+    textColor: "#b8b8d8",
+    accentColor: "#4a4a8a",
+    fontFamily: "serif",
   },
   forest: {
-    backgroundColor: "#1a2f1a",
-    textColor: "#d4e6d4",
-    accentColor: "#6b8e6b",
+    backgroundColor: "#0a2a1a",
+    textColor: "#a8d8b8",
+    accentColor: "#2a6a4a",
     fontFamily: "serif",
-  },
-  ocean: {
-    backgroundColor: "#0d1b2a",
-    textColor: "#e0e1dd",
-    accentColor: "#778da9",
-    fontFamily: "sans",
-  },
-  sunset: {
-    backgroundColor: "#2d1b00",
-    textColor: "#ffd6a5",
-    accentColor: "#ff9f1c",
-    fontFamily: "serif",
-  },
-  midnight: {
-    backgroundColor: "#0a0a1a",
-    textColor: "#e0e0ff",
-    accentColor: "#6366f1",
-    fontFamily: "mono",
   },
 };
 
@@ -68,29 +60,36 @@ export const PRESET_METADATA: Record<
   NonNullable<ThemeConfig["preset"]>,
   { label: string; description: string }
 > = {
-  default: { label: "Default", description: "Classic dark monospace" },
-  light: { label: "Light", description: "Clean and bright" },
-  forest: { label: "Forest", description: "Deep greens, earthy" },
-  ocean: { label: "Ocean", description: "Cool blues and grays" },
-  sunset: { label: "Sunset", description: "Warm amber tones" },
-  midnight: { label: "Midnight", description: "Deep purple, modern" },
+  "trail-dark": {
+    label: "Trail Dark",
+    description: "Firelight on stone",
+  },
+  "quiet-light": {
+    label: "Quiet Light",
+    description: "Soft and understated",
+  },
+  twilight: {
+    label: "Twilight",
+    description: "Deep evening hues",
+  },
+  forest: {
+    label: "Forest",
+    description: "Deep greens, earthy",
+  },
 };
+
+const DEFAULT_THEME = PRESET_THEMES["trail-dark"];
 
 /**
  * Resolve a ThemeConfig to a complete ResolvedTheme
- * Falls back to default values for any missing properties
  */
 export function resolveTheme(theme?: ThemeConfig): ResolvedTheme {
-  const defaultTheme = PRESET_THEMES.default;
-
   if (!theme) {
-    return defaultTheme;
+    return DEFAULT_THEME;
   }
 
-  // If a preset is specified, use it as the base
-  const base = theme.preset ? PRESET_THEMES[theme.preset] : defaultTheme;
+  const base = theme.preset ? PRESET_THEMES[theme.preset] : DEFAULT_THEME;
 
-  // Override with any custom values
   return {
     backgroundColor: theme.backgroundColor || base.backgroundColor,
     textColor: theme.textColor || base.textColor,
@@ -100,7 +99,7 @@ export function resolveTheme(theme?: ThemeConfig): ResolvedTheme {
 }
 
 /**
- * Generate CSS custom property style object for a theme
+ * Generate CSS custom property style object for a cairn theme
  */
 export function getThemeStyles(theme?: ThemeConfig): React.CSSProperties {
   const resolved = resolveTheme(theme);

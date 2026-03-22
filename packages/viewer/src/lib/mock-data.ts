@@ -2,8 +2,8 @@ import type {
   CairnRecord,
   BlessingRecord,
   HistoryRecord,
-  InteractionRecord,
-  VisitorRecord,
+  VisitRecord,
+  TokenRecord,
 } from "@cairn-garden/sdk";
 
 export const MOCK_USER = {
@@ -22,16 +22,19 @@ export const MOCK_CAIRNS: CairnRecord[] = [
     value: {
       $type: "garden.cairn.definition",
       name: "forest-shrine",
-      type: "prayer",
       title: "Forest Shrine",
       description: "A quiet place among the digital trees. Leave your intentions here.",
-      blessing: {
+      tags: ["contemplative", "sacred"],
+      blessingConfig: {
         enabled: true,
+        trigger: "on-visit",
         text: "May the forest guide your path",
         symbol: "🌲",
       },
-      visitorTracking: { enabled: true, preset: "guestbook" },
-      showVisitorCount: true,
+      tokenConfig: {
+        defaultSymbol: "leaf",
+        allowText: true,
+      },
       createdAt: lastWeek,
     },
   },
@@ -41,16 +44,19 @@ export const MOCK_CAIRNS: CairnRecord[] = [
     value: {
       $type: "garden.cairn.definition",
       name: "memory-well",
-      type: "memorial",
       title: "Memory Well",
       description: "A place to remember those who have passed. Drop a memory into the well.",
-      blessing: {
+      tags: ["memorial"],
+      blessingConfig: {
         enabled: true,
+        trigger: "on-token",
         text: "Their light lives on through you",
         symbol: "🕯️",
       },
-      visitorTracking: { enabled: true, preset: "anonymous" },
-      showVisitorCount: true,
+      tokenConfig: {
+        defaultSymbol: "candle",
+        allowText: true,
+      },
       createdAt: lastWeek,
     },
   },
@@ -60,16 +66,20 @@ export const MOCK_CAIRNS: CairnRecord[] = [
     value: {
       $type: "garden.cairn.definition",
       name: "gratitude-altar",
-      type: "offering",
       title: "Gratitude Altar",
-      description: "Leave an offering of thanks. What are you grateful for today?",
-      blessing: {
+      description: "Leave a token of thanks. What are you grateful for today?",
+      tags: ["personal", "contemplative"],
+      blessingConfig: {
         enabled: true,
+        trigger: "on-either",
         text: "Gratitude multiplies what you have",
         symbol: "🌿",
       },
-      visitorTracking: { enabled: true, preset: "full" },
-      showVisitorCount: true,
+      tokenConfig: {
+        defaultSymbol: "flower",
+        allowText: true,
+        allowImage: true,
+      },
       createdAt: yesterday,
     },
   },
@@ -81,7 +91,7 @@ export const MOCK_BLESSING: BlessingRecord = {
   value: {
     $type: "garden.cairn.blessing",
     cairn: MOCK_CAIRNS[0].uri,
-    interaction: `at://${MOCK_USER.did}/garden.cairn.interaction/mock-interaction-1`,
+    visit: `at://${MOCK_USER.did}/garden.cairn.visit/mock-visit-1`,
     content: {
       text: "May the forest guide your path",
       symbol: "🌲",
@@ -97,7 +107,6 @@ export const MOCK_HISTORY: HistoryRecord[] = [
     value: {
       $type: "garden.cairn.history",
       cairn: MOCK_CAIRNS[1].uri,
-      interaction: `at://${MOCK_USER.did}/garden.cairn.interaction/mock-interaction-0`,
       content: {
         text: "Their light lives on through you",
         symbol: "🕯️",
@@ -107,52 +116,48 @@ export const MOCK_HISTORY: HistoryRecord[] = [
   },
 ];
 
-export const MOCK_INTERACTIONS: InteractionRecord[] = [
+export const MOCK_VISITS: VisitRecord[] = [
   {
-    uri: `at://${MOCK_USER.did}/garden.cairn.interaction/mock-interaction-1`,
-    cid: "mock-interaction-cid-1",
+    uri: `at://${MOCK_USER.did}/garden.cairn.visit/mock-visit-1`,
+    cid: "mock-visit-cid-1",
     value: {
-      $type: "garden.cairn.interaction",
+      $type: "garden.cairn.visit",
       cairn: MOCK_CAIRNS[0].uri,
-      content: { text: "Peace and clarity" },
       createdAt: yesterday,
     },
   },
   {
-    uri: `at://${MOCK_USER.did}/garden.cairn.interaction/mock-interaction-0`,
-    cid: "mock-interaction-cid-0",
+    uri: `at://${MOCK_USER.did}/garden.cairn.visit/mock-visit-0`,
+    cid: "mock-visit-cid-0",
     value: {
-      $type: "garden.cairn.interaction",
+      $type: "garden.cairn.visit",
       cairn: MOCK_CAIRNS[1].uri,
-      content: { text: "Remembering grandma today" },
       createdAt: lastWeek,
     },
   },
 ];
 
-export const MOCK_VISITORS: VisitorRecord[] = [
+export const MOCK_TOKENS: TokenRecord[] = [
   {
-    uri: `at://${MOCK_USER.did}/garden.cairn.visitor/1`,
-    cid: "mock-visitor-cid-1",
+    uri: `at://${MOCK_USER.did}/garden.cairn.token/mock-token-1`,
+    cid: "mock-token-cid-1",
     value: {
-      $type: "garden.cairn.visitor",
+      $type: "garden.cairn.token",
       cairn: MOCK_CAIRNS[0].uri,
-      interaction: `at://did:plc:visitor-1/garden.cairn.interaction/1`,
-      visitor: { handle: "wanderer.bsky.social" },
-      contentPreview: "Seeking guidance",
-      visitedAt: now,
+      visit: MOCK_VISITS[0].uri,
+      content: { $type: "text", text: "Peace and clarity" },
+      createdAt: yesterday,
     },
   },
   {
-    uri: `at://${MOCK_USER.did}/garden.cairn.visitor/2`,
-    cid: "mock-visitor-cid-2",
+    uri: `at://${MOCK_USER.did}/garden.cairn.token/mock-token-0`,
+    cid: "mock-token-cid-0",
     value: {
-      $type: "garden.cairn.visitor",
-      cairn: MOCK_CAIRNS[0].uri,
-      interaction: `at://did:plc:visitor-2/garden.cairn.interaction/1`,
-      visitor: { handle: "seeker.bsky.social" },
-      contentPreview: "Thank you for this space",
-      visitedAt: yesterday,
+      $type: "garden.cairn.token",
+      cairn: MOCK_CAIRNS[1].uri,
+      visit: MOCK_VISITS[1].uri,
+      content: { $type: "text", text: "Remembering grandma today" },
+      createdAt: lastWeek,
     },
   },
 ];

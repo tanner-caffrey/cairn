@@ -1,0 +1,27 @@
+{
+  "lexicon": 1,
+  "id": "garden.cairn.visit",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "tid",
+      "description": "A record of visiting a cairn, stored in the visitor's repo",
+      "record": {
+        "type": "object",
+        "required": ["cairn", "createdAt"],
+        "properties": {
+          "cairn": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "Reference to the cairn definition"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "When the visit occurred"
+          }
+        }
+      }
+    }
+  }
+}

@@ -4,18 +4,18 @@ import type {
   CairnAgentOptions,
   CreateCairnInput,
   UpdateCairnInput,
-  InteractInput,
+  LeaveTokenInput,
   CairnRecord,
-  InteractionRecord,
+  VisitRecord,
+  TokenRecord,
   BlessingRecord,
   HistoryRecord,
-  VisitorRecord,
   ListRecordsResponse,
   CairnDefinition,
-  CairnInteraction,
+  CairnVisit,
+  CairnToken,
   CairnBlessing,
   CairnHistory,
-  CairnVisitor,
   BlobRef,
 } from './types.js'
 
@@ -24,10 +24,10 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp
 
 const LEXICONS = {
   definition: 'garden.cairn.definition',
-  interaction: 'garden.cairn.interaction',
+  visit: 'garden.cairn.visit',
+  token: 'garden.cairn.token',
   blessing: 'garden.cairn.blessing',
   history: 'garden.cairn.history',
-  visitor: 'garden.cairn.visitor',
 } as const
 
 export class CairnAgent {
@@ -38,7 +38,6 @@ export class CairnAgent {
   }
 
   get did(): string | undefined {
-    // Support both Agent (has .did getter) and AtpAgent (has .session?.did)
     return this.agent.did ?? ('session' in this.agent ? this.agent.session?.did : undefined)
   }
 
@@ -148,15 +147,16 @@ export class CairnAgent {
     const record: CairnDefinition = {
       $type: LEXICONS.definition,
       name: input.name,
-      type: input.type,
       title: input.title,
       description: input.description,
-      shortCode: input.shortCode,
       imagery: input.imagery,
       imageAlt: input.imageAlt,
-      blessing: input.blessing,
-      visitorTracking: input.visitorTracking,
-      showVisitorCount: input.showVisitorCount,
+      tags: input.tags,
+      visibility: input.visibility,
+      location: input.location,
+      moderation: input.moderation,
+      tokenConfig: input.tokenConfig,
+      blessingConfig: input.blessingConfig,
       theme: input.theme,
       createdAt: new Date().toISOString(),
     }
@@ -193,9 +193,12 @@ export class CairnAgent {
       description: input.description ?? existing.value.description,
       imagery: input.imagery === null ? undefined : (input.imagery ?? existing.value.imagery),
       imageAlt: input.imageAlt === null ? undefined : (input.imageAlt ?? existing.value.imageAlt),
-      blessing: input.blessing ?? existing.value.blessing,
-      visitorTracking: input.visitorTracking ?? existing.value.visitorTracking,
-      showVisitorCount: input.showVisitorCount ?? existing.value.showVisitorCount,
+      tags: input.tags ?? existing.value.tags,
+      visibility: input.visibility ?? existing.value.visibility,
+      location: input.location === null ? undefined : (input.location ?? existing.value.location),
+      moderation: input.moderation ?? existing.value.moderation,
+      tokenConfig: input.tokenConfig ?? existing.value.tokenConfig,
+      blessingConfig: input.blessingConfig ?? existing.value.blessingConfig,
       theme: input.theme ?? existing.value.theme,
     }
 
@@ -227,46 +230,109 @@ export class CairnAgent {
     })
   }
 
-  // --- Interacting with Cairns (as visitor) ---
+  // --- Visiting Cairns ---
 
-  async interact(cairnUri: string, input: InteractInput = {}): Promise<InteractionRecord> {
+  async visit(cairnUri: string): Promise<VisitRecord> {
     const did = this.assertLoggedIn()
     const rkey = TID.next().toString()
 
-    const record: CairnInteraction = {
-      $type: LEXICONS.interaction,
+    const record: CairnVisit = {
+      $type: LEXICONS.visit,
       cairn: cairnUri,
+      createdAt: new Date().toISOString(),
+    }
+
+    const response = await this.agent.com.atproto.repo.createRecord({
+      repo: did,
+      collection: LEXICONS.visit,
+      rkey,
+      record: record as unknown as Record<string, unknown>,
+    })
+
+    return {
+      uri: response.data.uri,
+      cid: response.data.cid,
+      value: record,
+    }
+  }
+
+  // --- Leaving Tokens ---
+
+  async leaveToken(cairnUri: string, visitUri: string, input: LeaveTokenInput = {}): Promise<TokenRecord> {
+    const did = this.assertLoggedIn()
+    const rkey = TID.next().toString()
+
+    const record: CairnToken = {
+      $type: LEXICONS.token,
+      cairn: cairnUri,
+      visit: visitUri,
       content: input.content,
       createdAt: new Date().toISOString(),
     }
 
     const response = await this.agent.com.atproto.repo.createRecord({
       repo: did,
-      collection: LEXICONS.interaction,
+      collection: LEXICONS.token,
       rkey,
       record: record as unknown as Record<string, unknown>,
     })
 
-    const interactionUri = response.data.uri
-
-    if (input.acceptBlessing) {
-      const cairn = await this.getCairnByUri(cairnUri)
-      if (cairn?.value.blessing?.enabled) {
-        await this.acceptBlessing(cairnUri, interactionUri, cairn.value.blessing)
-      }
-    }
-
     return {
-      uri: interactionUri,
+      uri: response.data.uri,
       cid: response.data.cid,
       value: record,
     }
   }
 
-  private async acceptBlessing(
+  // --- Reading Visitor Data ---
+
+  async getVisits(
+    options?: { limit?: number; cursor?: string }
+  ): Promise<ListRecordsResponse<VisitRecord>> {
+    const did = this.assertLoggedIn()
+    const response = await this.agent.com.atproto.repo.listRecords({
+      repo: did,
+      collection: LEXICONS.visit,
+      limit: options?.limit ?? 50,
+      cursor: options?.cursor,
+    })
+    return {
+      records: response.data.records.map((r) => ({
+        uri: r.uri,
+        cid: r.cid,
+        value: r.value as unknown as CairnVisit,
+      })),
+      cursor: response.data.cursor,
+    }
+  }
+
+  async getTokens(
+    options?: { limit?: number; cursor?: string }
+  ): Promise<ListRecordsResponse<TokenRecord>> {
+    const did = this.assertLoggedIn()
+    const response = await this.agent.com.atproto.repo.listRecords({
+      repo: did,
+      collection: LEXICONS.token,
+      limit: options?.limit ?? 50,
+      cursor: options?.cursor,
+    })
+    return {
+      records: response.data.records.map((r) => ({
+        uri: r.uri,
+        cid: r.cid,
+        value: r.value as unknown as CairnToken,
+      })),
+      cursor: response.data.cursor,
+    }
+  }
+
+  // --- Blessings ---
+
+  async acceptBlessing(
     cairnUri: string,
-    interactionUri: string,
-    blessingConfig: { text?: string; symbol?: string }
+    visitUri: string,
+    blessingConfig: { text?: string; symbol?: string },
+    tokenUri?: string
   ): Promise<void> {
     const did = this.assertLoggedIn()
 
@@ -278,7 +344,8 @@ export class CairnAgent {
     const record: CairnBlessing = {
       $type: LEXICONS.blessing,
       cairn: cairnUri,
-      interaction: interactionUri,
+      visit: visitUri,
+      token: tokenUri,
       content: {
         text: blessingConfig.text,
         symbol: blessingConfig.symbol,
@@ -301,7 +368,6 @@ export class CairnAgent {
     const record: CairnHistory = {
       $type: LEXICONS.history,
       cairn: blessing.value.cairn,
-      interaction: blessing.value.interaction,
       content: blessing.value.content,
       receivedAt: blessing.value.receivedAt,
     }
@@ -313,8 +379,6 @@ export class CairnAgent {
       record: record as unknown as Record<string, unknown>,
     })
   }
-
-  // --- Reading Visitor Data ---
 
   async getBlessing(): Promise<BlessingRecord | null> {
     const did = this.assertLoggedIn()
@@ -330,7 +394,6 @@ export class CairnAgent {
         value: response.data.value as unknown as CairnBlessing,
       }
     } catch (error: unknown) {
-      // Handle record not found - user has no blessing yet
       const err = error as { error?: string; message?: string }
       if (err.error === 'RecordNotFound' || err.message?.includes('RecordNotFound')) {
         return null
@@ -356,84 +419,6 @@ export class CairnAgent {
         value: r.value as unknown as CairnHistory,
       })),
       cursor: response.data.cursor,
-    }
-  }
-
-  async getInteractions(
-    options?: { limit?: number; cursor?: string }
-  ): Promise<ListRecordsResponse<InteractionRecord>> {
-    const did = this.assertLoggedIn()
-    const response = await this.agent.com.atproto.repo.listRecords({
-      repo: did,
-      collection: LEXICONS.interaction,
-      limit: options?.limit ?? 50,
-      cursor: options?.cursor,
-    })
-    return {
-      records: response.data.records.map((r) => ({
-        uri: r.uri,
-        cid: r.cid,
-        value: r.value as unknown as CairnInteraction,
-      })),
-      cursor: response.data.cursor,
-    }
-  }
-
-  // --- Creator: Reading Visitors ---
-
-  async getVisitors(
-    cairnUri: string,
-    options?: { limit?: number; cursor?: string }
-  ): Promise<ListRecordsResponse<VisitorRecord>> {
-    const did = this.assertLoggedIn()
-    const response = await this.agent.com.atproto.repo.listRecords({
-      repo: did,
-      collection: LEXICONS.visitor,
-      limit: options?.limit ?? 50,
-      cursor: options?.cursor,
-    })
-    const filtered = response.data.records.filter(
-      (r) => (r.value as unknown as CairnVisitor).cairn === cairnUri
-    )
-    return {
-      records: filtered.map((r) => ({
-        uri: r.uri,
-        cid: r.cid,
-        value: r.value as unknown as CairnVisitor,
-      })),
-      cursor: response.data.cursor,
-    }
-  }
-
-  async recordVisitor(
-    cairnUri: string,
-    interactionUri: string,
-    visitorInfo?: { did?: string; handle?: string; displayName?: string },
-    contentPreview?: string
-  ): Promise<VisitorRecord> {
-    const did = this.assertLoggedIn()
-    const rkey = TID.next().toString()
-
-    const record: CairnVisitor = {
-      $type: LEXICONS.visitor,
-      cairn: cairnUri,
-      interaction: interactionUri,
-      visitor: visitorInfo,
-      contentPreview,
-      visitedAt: new Date().toISOString(),
-    }
-
-    const response = await this.agent.com.atproto.repo.createRecord({
-      repo: did,
-      collection: LEXICONS.visitor,
-      rkey,
-      record: record as unknown as Record<string, unknown>,
-    })
-
-    return {
-      uri: response.data.uri,
-      cid: response.data.cid,
-      value: record,
     }
   }
 }

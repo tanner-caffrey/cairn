@@ -1,0 +1,89 @@
+.cairn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4) 0;
+}
+
+.header {
+  margin-bottom: var(--space-2);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  color: var(--cairn-text, var(--color-text));
+}
+
+.creator {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-accent, var(--color-text-muted));
+  margin: var(--space-2) 0 0;
+}
+
+.imagery {
+  margin: 0 calc(-1 * var(--space-4));
+}
+
+.image {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.description {
+  color: var(--cairn-text, var(--color-text));
+  line-height: 1.7;
+  margin: 0;
+  opacity: 0.85;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.location {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-accent, var(--color-text-muted));
+  margin: 0;
+}
+
+.blessingInfo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--cairn-accent, var(--color-bg-deep));
+}
+
+.blessingSymbol {
+  font-size: var(--text-2xl);
+}
+
+.blessingLabel {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-accent, var(--color-text-muted));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 0 0 var(--space-1);
+}
+
+.blessingText {
+  margin: 0;
+}
+
+.interactionArea {
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--cairn-accent, var(--color-bg-deep));
+}
+
+.creatorLinks {
+  display: flex;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--cairn-accent, var(--color-bg-deep));
+}

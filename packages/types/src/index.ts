@@ -15,9 +15,8 @@
  *   // Build records with type inference
  *   const record = garden.cairn.definition.$build({ ... })
  *
- *   // Use suggested cairn types
- *   import { suggestedDefaults, CAIRN_TYPES } from '@cairn-garden/types'
- *   const defaults = suggestedDefaults[CAIRN_TYPES.memorial]
+ *   // Use suggested tags and defaults
+ *   import { SUGGESTED_TAGS, DEFAULT_TOKEN_CONFIG } from '@cairn-garden/types'
  */
 
 export * from './lexicons/garden.js'

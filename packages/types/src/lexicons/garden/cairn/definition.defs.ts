@@ -9,28 +9,18 @@ const $nsid = 'garden.cairn.definition'
 export { $nsid }
 
 /**
- * A cairn definition - a digital shrine or memorial
+ * A cairn definition - a digital shrine, memorial, or landmark
  */
 type Main = {
   $type: 'garden.cairn.definition'
 
   /**
-   * URL-safe identifier, unique per creator
+   * URL-safe slug, unique per creator
    */
   name: string
 
   /**
-   * Short URL code for sharing
-   */
-  shortCode?: string
-
-  /**
-   * Cairn type (prayer, memorial, offering, witness, or custom)
-   */
-  type: string
-
-  /**
-   * Display title for the cairn
+   * Display title
    */
   title: string
 
@@ -50,24 +40,34 @@ type Main = {
   imageAlt?: string
 
   /**
-   * Optional schema describing expected interaction content structure
+   * Freeform tags (e.g. memorial, landmark, contemplative, personal, silly, sacred)
    */
-  contentSchema?: l.UnknownObject
+  tags?: string[]
+
+  /**
+   * Cairn visibility (default: public)
+   */
+  visibility?: 'public' | 'unlisted' | l.UnknownString
+
+  /**
+   * Optional location information
+   */
+  location?: LocationConfig
+
+  /**
+   * Token moderation settings
+   */
+  moderation?: ModerationConfig
+
+  /**
+   * Configuration for tokens left at this cairn
+   */
+  tokenConfig?: TokenConfig
 
   /**
    * Blessing configuration for this cairn
    */
-  blessing?: BlessingConfig
-
-  /**
-   * Visitor tracking configuration
-   */
-  visitorTracking?: VisitorTrackingConfig
-
-  /**
-   * Whether to display visitor count publicly
-   */
-  showVisitorCount?: boolean
+  blessingConfig?: BlessingConfig
 
   /**
    * Visual theme configuration
@@ -75,7 +75,7 @@ type Main = {
   theme?: ThemeConfig
 
   /**
-   * When the cairn was created
+   * When the cairn was planted
    */
   createdAt: l.Datetime
 }
@@ -83,7 +83,7 @@ type Main = {
 export type { Main }
 
 /**
- * A cairn definition - a digital shrine or memorial
+ * A cairn definition - a digital shrine, memorial, or landmark
  */
 const main = /*#__PURE__*/ l.record<'tid', Main>(
   'tid',
@@ -91,8 +91,6 @@ const main = /*#__PURE__*/ l.record<'tid', Main>(
   /*#__PURE__*/ l.object(
     {
       name: /*#__PURE__*/ l.string({ maxLength: 128 }),
-      shortCode: /*#__PURE__*/ l.string({ maxLength: 16 }),
-      type: /*#__PURE__*/ l.string({ maxLength: 64 }),
       title: /*#__PURE__*/ l.string({ maxLength: 300 }),
       description: /*#__PURE__*/ l.string({ maxLength: 3000 }),
       imagery: /*#__PURE__*/ l.blob({
@@ -100,18 +98,27 @@ const main = /*#__PURE__*/ l.record<'tid', Main>(
         maxSize: 2097152,
       }),
       imageAlt: /*#__PURE__*/ l.string({ maxLength: 500 }),
-      contentSchema: /*#__PURE__*/ l.unknownObject(),
-      blessing: /*#__PURE__*/ l.ref<BlessingConfig>(
+      tags: /*#__PURE__*/ l.array(/*#__PURE__*/ l.string({ maxLength: 64 }), {
+        maxLength: 10,
+      }),
+      visibility: /*#__PURE__*/ l.string({
+        knownValues: ['public', 'unlisted'],
+        default: 'public',
+      }),
+      location: /*#__PURE__*/ l.ref<LocationConfig>(
+        (() => locationConfig) as any,
+      ),
+      moderation: /*#__PURE__*/ l.ref<ModerationConfig>(
+        (() => moderationConfig) as any,
+      ),
+      tokenConfig: /*#__PURE__*/ l.ref<TokenConfig>((() => tokenConfig) as any),
+      blessingConfig: /*#__PURE__*/ l.ref<BlessingConfig>(
         (() => blessingConfig) as any,
       ),
-      visitorTracking: /*#__PURE__*/ l.ref<VisitorTrackingConfig>(
-        (() => visitorTrackingConfig) as any,
-      ),
-      showVisitorCount: /*#__PURE__*/ l.boolean(),
       theme: /*#__PURE__*/ l.ref<ThemeConfig>((() => themeConfig) as any),
       createdAt: /*#__PURE__*/ l.string({ format: 'datetime' }),
     },
-    { required: ['name', 'type', 'title', 'createdAt'] },
+    { required: ['name', 'title', 'createdAt'] },
   ),
 )
 
@@ -127,6 +134,165 @@ export const $assert = /*#__PURE__*/ main.assert.bind(main),
   $validate = /*#__PURE__*/ main.validate.bind(main)
 
 /**
+ * Location information for a cairn
+ */
+type LocationConfig = {
+  $type?: 'garden.cairn.definition#locationConfig'
+
+  /**
+   * Human-readable location label
+   */
+  label?: string
+
+  /**
+   * Geographic coordinates
+   */
+  coordinates?: Coordinates
+}
+
+export type { LocationConfig }
+
+/**
+ * Location information for a cairn
+ */
+const locationConfig = /*#__PURE__*/ l.typedObject<LocationConfig>(
+  $nsid,
+  'locationConfig',
+  /*#__PURE__*/ l.object({
+    label: /*#__PURE__*/ l.string({ maxLength: 256 }),
+    coordinates: /*#__PURE__*/ l.ref<Coordinates>((() => coordinates) as any),
+  }),
+)
+
+export { locationConfig }
+
+/**
+ * Geographic coordinates
+ */
+type Coordinates = {
+  $type?: 'garden.cairn.definition#coordinates'
+
+  /**
+   * Latitude as decimal string (e.g. '40.7128')
+   */
+  lat: string
+
+  /**
+   * Longitude as decimal string (e.g. '-74.0060')
+   */
+  lng: string
+}
+
+export type { Coordinates }
+
+/**
+ * Geographic coordinates
+ */
+const coordinates = /*#__PURE__*/ l.typedObject<Coordinates>(
+  $nsid,
+  'coordinates',
+  /*#__PURE__*/ l.object(
+    {
+      lat: /*#__PURE__*/ l.string({ maxLength: 32 }),
+      lng: /*#__PURE__*/ l.string({ maxLength: 32 }),
+    },
+    { required: ['lat', 'lng'] },
+  ),
+)
+
+export { coordinates }
+
+/**
+ * Token moderation settings
+ */
+type ModerationConfig = {
+  $type?: 'garden.cairn.definition#moderationConfig'
+
+  /**
+   * Moderation mode: review (tokens hidden until approved) or open (tokens shown immediately)
+   */
+  mode?: 'review' | 'open' | l.UnknownString
+}
+
+export type { ModerationConfig }
+
+/**
+ * Token moderation settings
+ */
+const moderationConfig = /*#__PURE__*/ l.typedObject<ModerationConfig>(
+  $nsid,
+  'moderationConfig',
+  /*#__PURE__*/ l.object({
+    mode: /*#__PURE__*/ l.string({
+      knownValues: ['review', 'open'],
+      default: 'review',
+    }),
+  }),
+)
+
+export { moderationConfig }
+
+/**
+ * Configuration for tokens left at this cairn
+ */
+type TokenConfig = {
+  $type?: 'garden.cairn.definition#tokenConfig'
+
+  /**
+   * Default token symbol
+   */
+  defaultSymbol?: 'stone' | 'flower' | 'candle' | 'leaf' | l.UnknownString
+
+  /**
+   * Whether text tokens are allowed (default: true)
+   */
+  allowText?: boolean
+
+  /**
+   * Whether image tokens are allowed (default: true)
+   */
+  allowImage?: boolean
+
+  /**
+   * Whether link tokens are allowed (default: true)
+   */
+  allowLink?: boolean
+
+  /**
+   * Whether visitors can choose their own symbol (default: false)
+   */
+  visitorChoosesSymbol?: boolean
+
+  /**
+   * Custom prompt text for leaving a token
+   */
+  prompt?: string
+}
+
+export type { TokenConfig }
+
+/**
+ * Configuration for tokens left at this cairn
+ */
+const tokenConfig = /*#__PURE__*/ l.typedObject<TokenConfig>(
+  $nsid,
+  'tokenConfig',
+  /*#__PURE__*/ l.object({
+    defaultSymbol: /*#__PURE__*/ l.string({
+      maxLength: 32,
+      knownValues: ['stone', 'flower', 'candle', 'leaf'],
+    }),
+    allowText: /*#__PURE__*/ l.boolean(),
+    allowImage: /*#__PURE__*/ l.boolean(),
+    allowLink: /*#__PURE__*/ l.boolean(),
+    visitorChoosesSymbol: /*#__PURE__*/ l.boolean(),
+    prompt: /*#__PURE__*/ l.string({ maxLength: 300 }),
+  }),
+)
+
+export { tokenConfig }
+
+/**
  * Configuration for blessings granted by this cairn
  */
 type BlessingConfig = {
@@ -136,6 +302,11 @@ type BlessingConfig = {
    * Whether this cairn grants blessings
    */
   enabled?: boolean
+
+  /**
+   * When the blessing is granted
+   */
+  trigger?: 'on-visit' | 'on-token' | 'on-either' | l.UnknownString
 
   /**
    * The blessing text visitors receive
@@ -158,78 +329,15 @@ const blessingConfig = /*#__PURE__*/ l.typedObject<BlessingConfig>(
   'blessingConfig',
   /*#__PURE__*/ l.object({
     enabled: /*#__PURE__*/ l.boolean(),
+    trigger: /*#__PURE__*/ l.string({
+      knownValues: ['on-visit', 'on-token', 'on-either'],
+    }),
     text: /*#__PURE__*/ l.string({ maxLength: 500 }),
     symbol: /*#__PURE__*/ l.string({ maxLength: 10 }),
   }),
 )
 
 export { blessingConfig }
-
-/**
- * Configuration for tracking visitor interactions
- */
-type VisitorTrackingConfig = {
-  $type?: 'garden.cairn.definition#visitorTrackingConfig'
-
-  /**
-   * Whether visitor tracking is enabled
-   */
-  enabled?: boolean
-
-  /**
-   * Preset tracking configuration
-   */
-  preset?: 'none' | 'anonymous' | 'guestbook' | 'full' | l.UnknownString
-
-  /**
-   * Which fields to track
-   */
-  fields?: (
-    | 'timestamp'
-    | 'identity'
-    | 'preview'
-    | 'content'
-    | l.UnknownString
-  )[]
-
-  /**
-   * Max length for content preview (default 200)
-   */
-  previewLength?: number
-
-  /**
-   * Who can view visitor records
-   */
-  visibility?: 'private' | 'creator-only' | 'public' | l.UnknownString
-}
-
-export type { VisitorTrackingConfig }
-
-/**
- * Configuration for tracking visitor interactions
- */
-const visitorTrackingConfig =
-  /*#__PURE__*/ l.typedObject<VisitorTrackingConfig>(
-    $nsid,
-    'visitorTrackingConfig',
-    /*#__PURE__*/ l.object({
-      enabled: /*#__PURE__*/ l.boolean(),
-      preset: /*#__PURE__*/ l.string({
-        knownValues: ['none', 'anonymous', 'guestbook', 'full'],
-      }),
-      fields: /*#__PURE__*/ l.array(
-        /*#__PURE__*/ l.string({
-          knownValues: ['timestamp', 'identity', 'preview', 'content'],
-        }),
-      ),
-      previewLength: /*#__PURE__*/ l.integer({ maximum: 500 }),
-      visibility: /*#__PURE__*/ l.string({
-        knownValues: ['private', 'creator-only', 'public'],
-      }),
-    }),
-  )
-
-export { visitorTrackingConfig }
 
 /**
  * Visual styling configuration for the cairn
@@ -241,16 +349,14 @@ type ThemeConfig = {
    * Preset theme name
    */
   preset?:
-    | 'default'
-    | 'light'
+    | 'trail-dark'
+    | 'quiet-light'
+    | 'twilight'
     | 'forest'
-    | 'ocean'
-    | 'sunset'
-    | 'midnight'
     | l.UnknownString
 
   /**
-   * Background color (hex, e.g. #000000)
+   * Background color (hex, e.g. #2C231E)
    */
   backgroundColor?: string
 
@@ -280,14 +386,7 @@ const themeConfig = /*#__PURE__*/ l.typedObject<ThemeConfig>(
   'themeConfig',
   /*#__PURE__*/ l.object({
     preset: /*#__PURE__*/ l.string({
-      knownValues: [
-        'default',
-        'light',
-        'forest',
-        'ocean',
-        'sunset',
-        'midnight',
-      ],
+      knownValues: ['trail-dark', 'quiet-light', 'twilight', 'forest'],
     }),
     backgroundColor: /*#__PURE__*/ l.string({ maxLength: 7 }),
     textColor: /*#__PURE__*/ l.string({ maxLength: 7 }),

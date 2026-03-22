@@ -5,7 +5,7 @@
     "main": {
       "type": "record",
       "key": "literal:self",
-      "description": "The current blessing a user carries from their last cairn interaction",
+      "description": "The current blessing a user carries — only one at a time",
       "record": {
         "type": "object",
         "required": ["cairn", "receivedAt"],
@@ -15,10 +15,15 @@
             "format": "at-uri",
             "description": "Reference to the cairn that granted this blessing"
           },
-          "interaction": {
+          "visit": {
             "type": "string",
             "format": "at-uri",
-            "description": "Reference to the interaction that granted this blessing"
+            "description": "Reference to the visit that triggered this blessing"
+          },
+          "token": {
+            "type": "string",
+            "format": "at-uri",
+            "description": "Reference to the token that triggered this blessing (if applicable)"
           },
           "content": {
             "type": "ref",

@@ -1,30 +1,25 @@
 import Link from "next/link";
-import { ActionBar, Card } from "@/components/srcl";
+import { NavBar } from "@/components/ui/NavBar";
 
 export default function OfflinePage() {
   return (
     <div className="page">
-      <ActionBar
-        left={
-          <Link href="/" style={{ textDecoration: "none" }}>
-            Cairn
-          </Link>
-        }
-      />
+      <NavBar />
 
       <main className="page-content">
-        <Card title="OFFLINE">
-          <div className="stack" style={{ gap: "var(--space-4)" }}>
+        <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
+          <h2 style={{ marginBottom: "var(--space-4)" }}>OFFLINE</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
             <p>You appear to be offline.</p>
-            <p className="text-muted">
+            <p style={{ color: "var(--color-muted)" }}>
               Some cached cairns may still be viewable. Try visiting a cairn you&apos;ve
               recently viewed, or reconnect to continue.
             </p>
-            <Link href="/" className="text-sm">
+            <Link href="/" style={{ fontSize: "var(--font-size-sm)" }}>
               Return home
             </Link>
           </div>
-        </Card>
+        </section>
       </main>
     </div>
   );

@@ -2,12 +2,12 @@ import type {
   CairnRecord,
   BlessingRecord,
   HistoryRecord,
-  InteractionRecord,
-  VisitorRecord,
+  VisitRecord,
+  TokenRecord,
   ListRecordsResponse,
   CreateCairnInput,
   UpdateCairnInput,
-  InteractInput,
+  LeaveTokenInput,
   BlobRef,
 } from "@cairn-garden/sdk";
 import {
@@ -15,16 +15,16 @@ import {
   MOCK_CAIRNS,
   MOCK_BLESSING,
   MOCK_HISTORY,
-  MOCK_INTERACTIONS,
-  MOCK_VISITORS,
+  MOCK_VISITS,
+  MOCK_TOKENS,
 } from "./mock-data";
 
 export class MockCairnAgent {
   private cairns: CairnRecord[] = [...MOCK_CAIRNS];
   private blessing: BlessingRecord | null = MOCK_BLESSING;
   private history: HistoryRecord[] = [...MOCK_HISTORY];
-  private interactions: InteractionRecord[] = [...MOCK_INTERACTIONS];
-  private visitors: VisitorRecord[] = [...MOCK_VISITORS];
+  private visits: VisitRecord[] = [...MOCK_VISITS];
+  private tokens: TokenRecord[] = [...MOCK_TOKENS];
 
   get did(): string {
     return MOCK_USER.did;
@@ -68,15 +68,16 @@ export class MockCairnAgent {
       value: {
         $type: "garden.cairn.definition",
         name: input.name,
-        type: input.type,
         title: input.title,
         description: input.description,
-        shortCode: input.shortCode,
         imagery: input.imagery,
         imageAlt: input.imageAlt,
-        blessing: input.blessing,
-        visitorTracking: input.visitorTracking,
-        showVisitorCount: input.showVisitorCount,
+        tags: input.tags,
+        visibility: input.visibility,
+        location: input.location,
+        moderation: input.moderation,
+        tokenConfig: input.tokenConfig,
+        blessingConfig: input.blessingConfig,
         theme: input.theme,
         createdAt: new Date().toISOString(),
       },
@@ -101,9 +102,12 @@ export class MockCairnAgent {
         description: input.description ?? existing.value.description,
         imagery: input.imagery === null ? undefined : (input.imagery ?? existing.value.imagery),
         imageAlt: input.imageAlt === null ? undefined : (input.imageAlt ?? existing.value.imageAlt),
-        blessing: input.blessing ?? existing.value.blessing,
-        visitorTracking: input.visitorTracking ?? existing.value.visitorTracking,
-        showVisitorCount: input.showVisitorCount ?? existing.value.showVisitorCount,
+        tags: input.tags ?? existing.value.tags,
+        visibility: input.visibility ?? existing.value.visibility,
+        location: input.location === null ? undefined : (input.location ?? existing.value.location),
+        moderation: input.moderation ?? existing.value.moderation,
+        tokenConfig: input.tokenConfig ?? existing.value.tokenConfig,
+        blessingConfig: input.blessingConfig ?? existing.value.blessingConfig,
         theme: input.theme ?? existing.value.theme,
       },
     };
@@ -112,54 +116,99 @@ export class MockCairnAgent {
     return updatedRecord;
   }
 
-  async interact(cairnUri: string, input: InteractInput = {}): Promise<InteractionRecord> {
-    const rkey = `mock-interaction-${Date.now()}`;
-    const record: InteractionRecord = {
-      uri: `at://${MOCK_USER.did}/garden.cairn.interaction/${rkey}`,
+  async visit(cairnUri: string): Promise<VisitRecord> {
+    const rkey = `mock-visit-${Date.now()}`;
+    const record: VisitRecord = {
+      uri: `at://${MOCK_USER.did}/garden.cairn.visit/${rkey}`,
       cid: `mock-cid-${rkey}`,
       value: {
-        $type: "garden.cairn.interaction",
+        $type: "garden.cairn.visit",
         cairn: cairnUri,
+        createdAt: new Date().toISOString(),
+      },
+    };
+    this.visits.unshift(record);
+
+    // Check blessing on visit
+    const cairn = await this.getCairnByUri(cairnUri);
+    if (
+      cairn?.value.blessingConfig?.enabled &&
+      (cairn.value.blessingConfig.trigger === "on-visit" ||
+        cairn.value.blessingConfig.trigger === "on-either")
+    ) {
+      await this.acceptBlessing(cairnUri, record.uri, {
+        text: cairn.value.blessingConfig.text,
+        symbol: cairn.value.blessingConfig.symbol,
+      });
+    }
+
+    return record;
+  }
+
+  async leaveToken(cairnUri: string, visitUri: string, input: LeaveTokenInput = {}): Promise<TokenRecord> {
+    const rkey = `mock-token-${Date.now()}`;
+    const record: TokenRecord = {
+      uri: `at://${MOCK_USER.did}/garden.cairn.token/${rkey}`,
+      cid: `mock-cid-${rkey}`,
+      value: {
+        $type: "garden.cairn.token",
+        cairn: cairnUri,
+        visit: visitUri,
         content: input.content,
         createdAt: new Date().toISOString(),
       },
     };
-    this.interactions.unshift(record);
+    this.tokens.unshift(record);
 
-    if (input.acceptBlessing) {
-      const cairn = await this.getCairnByUri(cairnUri);
-      if (cairn?.value.blessing?.enabled) {
-        if (this.blessing) {
-          this.history.unshift({
-            uri: `at://${MOCK_USER.did}/garden.cairn.history/${Date.now()}`,
-            cid: `mock-history-cid-${Date.now()}`,
-            value: {
-              $type: "garden.cairn.history",
-              cairn: this.blessing.value.cairn,
-              interaction: this.blessing.value.interaction,
-              content: this.blessing.value.content,
-              receivedAt: this.blessing.value.receivedAt,
-            },
-          });
-        }
-        this.blessing = {
-          uri: `at://${MOCK_USER.did}/garden.cairn.blessing/self`,
-          cid: `mock-blessing-cid-${Date.now()}`,
-          value: {
-            $type: "garden.cairn.blessing",
-            cairn: cairnUri,
-            interaction: record.uri,
-            content: {
-              text: cairn.value.blessing.text,
-              symbol: cairn.value.blessing.symbol,
-            },
-            receivedAt: new Date().toISOString(),
-          },
-        };
-      }
+    // Check blessing on token
+    const cairn = await this.getCairnByUri(cairnUri);
+    if (
+      cairn?.value.blessingConfig?.enabled &&
+      (cairn.value.blessingConfig.trigger === "on-token" ||
+        cairn.value.blessingConfig.trigger === "on-either")
+    ) {
+      await this.acceptBlessing(cairnUri, visitUri, {
+        text: cairn.value.blessingConfig.text,
+        symbol: cairn.value.blessingConfig.symbol,
+      }, record.uri);
     }
 
     return record;
+  }
+
+  async acceptBlessing(
+    cairnUri: string,
+    visitUri: string,
+    blessingContent: { text?: string; symbol?: string },
+    tokenUri?: string
+  ): Promise<void> {
+    if (this.blessing) {
+      this.history.unshift({
+        uri: `at://${MOCK_USER.did}/garden.cairn.history/${Date.now()}`,
+        cid: `mock-history-cid-${Date.now()}`,
+        value: {
+          $type: "garden.cairn.history",
+          cairn: this.blessing.value.cairn,
+          content: this.blessing.value.content,
+          receivedAt: this.blessing.value.receivedAt,
+        },
+      });
+    }
+    this.blessing = {
+      uri: `at://${MOCK_USER.did}/garden.cairn.blessing/self`,
+      cid: `mock-blessing-cid-${Date.now()}`,
+      value: {
+        $type: "garden.cairn.blessing",
+        cairn: cairnUri,
+        visit: visitUri,
+        token: tokenUri,
+        content: {
+          text: blessingContent.text,
+          symbol: blessingContent.symbol,
+        },
+        receivedAt: new Date().toISOString(),
+      },
+    };
   }
 
   async getBlessing(): Promise<BlessingRecord | null> {
@@ -176,24 +225,22 @@ export class MockCairnAgent {
     };
   }
 
-  async getInteractions(
+  async getVisits(
     options?: { limit?: number; cursor?: string }
-  ): Promise<ListRecordsResponse<InteractionRecord>> {
+  ): Promise<ListRecordsResponse<VisitRecord>> {
     const limit = options?.limit ?? 50;
     return {
-      records: this.interactions.slice(0, limit),
+      records: this.visits.slice(0, limit),
       cursor: undefined,
     };
   }
 
-  async getVisitors(
-    cairnUri: string,
+  async getTokens(
     options?: { limit?: number; cursor?: string }
-  ): Promise<ListRecordsResponse<VisitorRecord>> {
+  ): Promise<ListRecordsResponse<TokenRecord>> {
     const limit = options?.limit ?? 50;
-    const filtered = this.visitors.filter((v) => v.value.cairn === cairnUri);
     return {
-      records: filtered.slice(0, limit),
+      records: this.tokens.slice(0, limit),
       cursor: undefined,
     };
   }

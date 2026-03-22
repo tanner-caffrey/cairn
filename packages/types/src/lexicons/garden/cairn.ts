@@ -5,5 +5,5 @@
 export * as blessing from './cairn/blessing.js'
 export * as definition from './cairn/definition.js'
 export * as history from './cairn/history.js'
-export * as interaction from './cairn/interaction.js'
-export * as visitor from './cairn/visitor.js'
+export * as token from './cairn/token.js'
+export * as visit from './cairn/visit.js'

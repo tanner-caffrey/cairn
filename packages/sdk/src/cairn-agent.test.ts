@@ -45,7 +45,6 @@ describe('CairnAgent', () => {
         value: {
           $type: 'garden.cairn.definition',
           name: 'test-cairn',
-          type: 'prayer',
           title: 'Test Cairn',
           createdAt: '2024-01-01T00:00:00Z',
         },
@@ -89,15 +88,38 @@ describe('CairnAgent', () => {
       const agent = new CairnAgent({ agent: mockAgent })
       const result = await agent.createCairn({
         name: 'my-cairn',
-        type: 'prayer',
-        title: 'My Prayer Cairn',
+        title: 'My Cairn',
       })
 
       expect(result.uri).toBe('at://did:plc:test123/garden.cairn.definition/tid123')
       expect(result.value.name).toBe('my-cairn')
-      expect(result.value.type).toBe('prayer')
-      expect(result.value.title).toBe('My Prayer Cairn')
+      expect(result.value.title).toBe('My Cairn')
       expect(result.value.$type).toBe('garden.cairn.definition')
+    })
+
+    it('should create a cairn with tags and token config', async () => {
+      const mockAgent = createMockAgent()
+      vi.mocked(mockAgent.com.atproto.repo.createRecord).mockResolvedValue({
+        data: {
+          uri: 'at://did:plc:test123/garden.cairn.definition/tid123',
+          cid: 'cid123',
+        },
+      } as never)
+
+      const agent = new CairnAgent({ agent: mockAgent })
+      const result = await agent.createCairn({
+        name: 'tagged-cairn',
+        title: 'Tagged Cairn',
+        tags: ['memorial', 'sacred'],
+        tokenConfig: {
+          defaultSymbol: 'candle',
+          allowText: true,
+          allowImage: false,
+        },
+      })
+
+      expect(result.value.tags).toEqual(['memorial', 'sacred'])
+      expect(result.value.tokenConfig?.defaultSymbol).toBe('candle')
     })
 
     it('should throw when not logged in', async () => {
@@ -105,29 +127,51 @@ describe('CairnAgent', () => {
       const agent = new CairnAgent({ agent: mockAgent })
 
       await expect(
-        agent.createCairn({ name: 'test', type: 'prayer', title: 'Test' })
+        agent.createCairn({ name: 'test', title: 'Test' })
       ).rejects.toThrow('Not logged in')
     })
   })
 
-  describe('interact', () => {
-    it('should create an interaction', async () => {
+  describe('visit', () => {
+    it('should create a visit record', async () => {
       const mockAgent = createMockAgent()
       vi.mocked(mockAgent.com.atproto.repo.createRecord).mockResolvedValue({
         data: {
-          uri: 'at://did:plc:test123/garden.cairn.interaction/tid123',
+          uri: 'at://did:plc:test123/garden.cairn.visit/tid123',
           cid: 'cid123',
         },
       } as never)
 
       const agent = new CairnAgent({ agent: mockAgent })
       const cairnUri = 'at://did:plc:creator/garden.cairn.definition/cairn123'
-      const result = await agent.interact(cairnUri, {
-        content: { intention: 'peace' },
+      const result = await agent.visit(cairnUri)
+
+      expect(result.value.cairn).toBe(cairnUri)
+      expect(result.value.$type).toBe('garden.cairn.visit')
+    })
+  })
+
+  describe('leaveToken', () => {
+    it('should create a token record linked to a visit', async () => {
+      const mockAgent = createMockAgent()
+      vi.mocked(mockAgent.com.atproto.repo.createRecord).mockResolvedValue({
+        data: {
+          uri: 'at://did:plc:test123/garden.cairn.token/tid123',
+          cid: 'cid123',
+        },
+      } as never)
+
+      const agent = new CairnAgent({ agent: mockAgent })
+      const cairnUri = 'at://did:plc:creator/garden.cairn.definition/cairn123'
+      const visitUri = 'at://did:plc:test123/garden.cairn.visit/visit123'
+      const result = await agent.leaveToken(cairnUri, visitUri, {
+        content: { $type: 'text', text: 'I was here' },
       })
 
       expect(result.value.cairn).toBe(cairnUri)
-      expect(result.value.content).toEqual({ intention: 'peace' })
+      expect(result.value.visit).toBe(visitUri)
+      expect(result.value.content).toEqual({ $type: 'text', text: 'I was here' })
+      expect(result.value.$type).toBe('garden.cairn.token')
     })
   })
 

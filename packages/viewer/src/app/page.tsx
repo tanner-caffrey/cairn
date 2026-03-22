@@ -1,97 +1,93 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { ActionBar, Button, Card } from "@/components/srcl";
 import { getSession } from "@/lib/session";
+import { NavBar } from "@/components/ui/NavBar";
+import { BottomNav } from "@/components/ui/BottomNav";
+import { Button } from "@/components/ui/Button";
+import styles from "./page.module.css";
 
-export default async function Home() {
+export default async function TrailPage() {
   const session = await getSession();
-  if (session) {
-    redirect("/dashboard");
-  }
 
   return (
     <div className="page">
-      <ActionBar
-        title="Cairn"
+      <NavBar
+        showNav={!!session}
         right={
-          <Link href="/login">
-            <Button theme="SECONDARY">Sign in</Button>
-          </Link>
+          session ? (
+            <form action="/api/auth/logout" method="POST">
+              <Button variant="ghost" type="submit">
+                Sign out
+              </Button>
+            </form>
+          ) : (
+            <Link href="/login">
+              <Button variant="secondary">Sign in</Button>
+            </Link>
+          )
         }
       />
 
       <main className="page-content">
-        <div style={{ marginTop: "var(--space-16)" }}>
-          <Card title="Welcome">
-            <div className="stack">
-              <p className="text-lg">
-                Digital shrines for prayer, memory, offering, and witness.
-              </p>
-              <p className="text-muted">
-                Cairn lets you create meaningful spaces on the decentralized web.
-                Build shrines that others can visit, leave offerings, and
-                receive blessings. Connect with the physical world and each other.
-                Cairns can be for anything - meaningful, silly, or somewhere in between. 
-                Note: Cairn is in active development and may change significantly. 
-                Though we strive to allow compatibility of cairns over time, we cannot guarantee it.
-              </p>
-            </div>
-          </Card>
+        <div className={styles.hero}>
+          <h1 className={styles.title}>Cairn</h1>
+          <p className={styles.subtitle}>
+            Digital shrines, memorials, and landmarks on the decentralized web.
+          </p>
+          <p className={styles.description}>
+            Plant cairns that others can visit and leave tokens at. Carry
+            blessings from the places you&apos;ve been. Your visits, your
+            tokens, your repo &mdash; nobody can erase your memory of visiting.
+          </p>
 
-          <div style={{ marginTop: "var(--space-8)" }}>
-            <Card title="Cairn Templates">
-              <div className="grid grid-2">
-                <div className="stack" style={{ gap: "var(--space-2)" }}>
-                  <span className="text-xl">🙏</span>
-                  <strong>Prayer</strong>
-                  <span className="text-muted text-xs">
-                    A space for intentions and requests
-                  </span>
-                </div>
-                <div className="stack" style={{ gap: "var(--space-2)" }}>
-                  <span className="text-xl">🕯️</span>
-                  <strong>Memorial</strong>
-                  <span className="text-muted text-xs">
-                    Honor those important to you
-                  </span>
-                </div>
-                <div className="stack" style={{ gap: "var(--space-2)" }}>
-                  <span className="text-xl">🌿</span>
-                  <strong>Offering</strong>
-                  <span className="text-muted text-xs">
-                    Give thanks and gratitude
-                  </span>
-                </div>
-                <div className="stack" style={{ gap: "var(--space-2)" }}>
-                  <span className="text-xl">👁️</span>
-                  <strong>Witness</strong>
-                  <span className="text-muted text-xs">
-                    Bear witness to cats (or anything else)
-                  </span>
-                </div>
-              </div>
-            </Card>
-          </div>
-
-          <div
-            className="row"
-            style={{ marginTop: "var(--space-8)", gap: "var(--space-4)" }}
-          >
-            <Link href="/login">
-              <Button>Get started</Button>
-            </Link>
+          <div className={styles.actions}>
+            {session ? (
+              <Link href="/plant">
+                <Button>Plant a cairn</Button>
+              </Link>
+            ) : (
+              <Link href="/login">
+                <Button>Get started</Button>
+              </Link>
+            )}
             <Link href="/about">
-              <Button theme="SECONDARY">Learn more</Button>
+              <Button variant="secondary">Learn more</Button>
             </Link>
+          </div>
+        </div>
+
+        <div className={styles.concepts}>
+          <div className={styles.concept}>
+            <span className={styles.conceptIcon}>◇</span>
+            <h3>Visit</h3>
+            <p>
+              The deliberate &ldquo;I was here&rdquo; action. A record in your
+              own ATProto repo.
+            </p>
+          </div>
+          <div className={styles.concept}>
+            <span className={styles.conceptIcon}>◈</span>
+            <h3>Token</h3>
+            <p>
+              Words, an image, a link, or a symbolic stone &mdash; what you
+              leave behind at a cairn.
+            </p>
+          </div>
+          <div className={styles.concept}>
+            <span className={styles.conceptIcon}>✦</span>
+            <h3>Blessing</h3>
+            <p>
+              What a cairn gives you. Carried as a singleton &mdash; only one
+              at a time.
+            </p>
           </div>
         </div>
       </main>
 
-      <footer
-        className="text-center text-xs text-muted"
-        style={{ padding: "var(--space-4)" }}
-      >
-        Built on ATProto
+      {session && <BottomNav />}
+
+      <footer className={styles.footer}>
+        Built on ATProto &middot;{" "}
+        <Link href="/about">About</Link>
       </footer>
     </div>
   );

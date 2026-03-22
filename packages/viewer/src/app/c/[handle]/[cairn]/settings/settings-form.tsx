@@ -2,18 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Input, TextArea } from "@/components/srcl";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { TextArea } from "@/components/ui/TextArea";
 import { PRESET_THEMES, PRESET_METADATA, FONT_STACKS } from "@/lib/themes";
 import type { CairnDefinition, ThemeConfig } from "@cairn-garden/sdk";
-
-type TrackingPreset = "none" | "anonymous" | "guestbook" | "full";
-
-const TRACKING_PRESETS: { value: TrackingPreset; label: string; description: string }[] = [
-  { value: "anonymous", label: "Anonymous", description: "Only count visits" },
-  { value: "guestbook", label: "Guestbook", description: "Show names and messages" },
-  { value: "full", label: "Full", description: "Track all interaction details" },
-  { value: "none", label: "None", description: "No visitor tracking" },
-];
 
 interface SettingsFormProps {
   cairnUri: string;
@@ -29,17 +22,25 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
 
   const [title, setTitle] = useState(cairn.title);
   const [description, setDescription] = useState(cairn.description || "");
-  const [blessingEnabled, setBlessingEnabled] = useState(cairn.blessing?.enabled ?? false);
-  const [blessingText, setBlessingText] = useState(cairn.blessing?.text || "");
-  const [trackingPreset, setTrackingPreset] = useState<TrackingPreset>(
-    cairn.visitorTracking?.enabled ? ((cairn.visitorTracking.preset as TrackingPreset) || "anonymous") : "none"
+  const [blessingEnabled, setBlessingEnabled] = useState(
+    cairn.blessingConfig?.enabled ?? false
   );
-  const [showVisitorCount, setShowVisitorCount] = useState(cairn.showVisitorCount ?? true);
+  const [blessingText, setBlessingText] = useState(
+    cairn.blessingConfig?.text || ""
+  );
+  const [blessingTrigger, setBlessingTrigger] = useState(
+    cairn.blessingConfig?.trigger || "on-visit"
+  );
   const [themePreset, setThemePreset] = useState<ThemeConfig["preset"]>(
-    cairn.theme?.preset || "default"
+    cairn.theme?.preset || "trail-dark"
   );
   const [customizeTheme, setCustomizeTheme] = useState(
-    Boolean(cairn.theme?.backgroundColor || cairn.theme?.textColor || cairn.theme?.accentColor || cairn.theme?.fontFamily)
+    Boolean(
+      cairn.theme?.backgroundColor ||
+        cairn.theme?.textColor ||
+        cairn.theme?.accentColor ||
+        cairn.theme?.fontFamily
+    )
   );
   const [customColors, setCustomColors] = useState({
     backgroundColor: cairn.theme?.backgroundColor || "",
@@ -47,22 +48,27 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
     accentColor: cairn.theme?.accentColor || "",
     fontFamily: (cairn.theme?.fontFamily || "") as ThemeConfig["fontFamily"] | "",
   });
-  const presetTheme = themePreset ? PRESET_THEMES[themePreset] : PRESET_THEMES.default;
+  const presetTheme = themePreset
+    ? PRESET_THEMES[themePreset]
+    : PRESET_THEMES["trail-dark"];
 
-  // Compute effective theme for live preview
   const effectiveTheme = {
-    backgroundColor: customizeTheme && customColors.backgroundColor
-      ? customColors.backgroundColor
-      : presetTheme.backgroundColor,
-    textColor: customizeTheme && customColors.textColor
-      ? customColors.textColor
-      : presetTheme.textColor,
-    accentColor: customizeTheme && customColors.accentColor
-      ? customColors.accentColor
-      : presetTheme.accentColor,
-    fontFamily: customizeTheme && customColors.fontFamily
-      ? customColors.fontFamily
-      : presetTheme.fontFamily,
+    backgroundColor:
+      customizeTheme && customColors.backgroundColor
+        ? customColors.backgroundColor
+        : presetTheme.backgroundColor,
+    textColor:
+      customizeTheme && customColors.textColor
+        ? customColors.textColor
+        : presetTheme.textColor,
+    accentColor:
+      customizeTheme && customColors.accentColor
+        ? customColors.accentColor
+        : presetTheme.accentColor,
+    fontFamily:
+      customizeTheme && customColors.fontFamily
+        ? customColors.fontFamily
+        : presetTheme.fontFamily,
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -79,18 +85,14 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
           cairnUri,
           title,
           description: description || undefined,
-          blessing: blessingEnabled
+          blessingConfig: blessingEnabled
             ? {
                 enabled: true,
-                text: blessingText || cairn.blessing?.text,
-                symbol: cairn.blessing?.symbol,
+                trigger: blessingTrigger,
+                text: blessingText || cairn.blessingConfig?.text,
+                symbol: cairn.blessingConfig?.symbol,
               }
             : { enabled: false },
-          visitorTracking: {
-            enabled: trackingPreset !== "none",
-            preset: trackingPreset,
-          },
-          showVisitorCount,
           theme: customizeTheme
             ? {
                 preset: themePreset,
@@ -121,13 +123,16 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="stack cairn-themed"
+      className="cairn-themed"
       style={{
+        display: "flex",
+        flexDirection: "column",
         gap: "var(--space-6)",
         "--cairn-bg": effectiveTheme.backgroundColor,
         "--cairn-text": effectiveTheme.textColor,
         "--cairn-accent": effectiveTheme.accentColor,
-        "--cairn-font": FONT_STACKS[effectiveTheme.fontFamily as keyof typeof FONT_STACKS],
+        "--cairn-font":
+          FONT_STACKS[effectiveTheme.fontFamily as keyof typeof FONT_STACKS],
         backgroundColor: "var(--cairn-bg)",
         color: "var(--cairn-text)",
         padding: "var(--space-6)",
@@ -140,6 +145,7 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
             padding: "var(--space-3)",
             border: "1px solid var(--color-error)",
             color: "var(--color-error)",
+            fontSize: "var(--text-sm)",
           }}
         >
           {error}
@@ -150,16 +156,25 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
         <div
           style={{
             padding: "var(--space-3)",
-            border: "1px solid var(--color-success, #22c55e)",
-            color: "var(--color-success, #22c55e)",
+            border: "1px solid var(--color-success)",
+            color: "var(--color-success)",
+            fontSize: "var(--text-sm)",
           }}
         >
-          Settings saved successfully.
+          Settings saved.
         </div>
       )}
 
-      <section className="stack">
-        <span className="text-xs text-muted uppercase">Basic Info</span>
+      <section
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-4)",
+        }}
+      >
+        <span className="meta" style={{ textTransform: "uppercase" }}>
+          Basics
+        </span>
 
         <Input
           label="Title"
@@ -169,25 +184,34 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
           disabled={loading}
         />
 
-        <div className="stack" style={{ gap: "var(--space-2)" }}>
-          <label className="text-sm">URL Name</label>
+        <div>
+          <span className="meta" style={{ textTransform: "uppercase" }}>
+            URL
+          </span>
           <div
             style={{
-              padding: "var(--space-2) var(--space-3)",
-              border: "1px solid var(--cairn-accent, var(--color-border))",
+              padding: "var(--space-3)",
+              border:
+                "1px solid var(--cairn-accent, var(--color-text-subtle))",
               background: "rgba(128,128,128,0.1)",
-              fontFamily: "var(--font-family-mono)",
+              fontFamily: "var(--font-mono)",
               fontSize: "var(--text-sm)",
               color: "var(--cairn-accent, var(--color-text-muted))",
+              marginTop: "var(--space-2)",
             }}
           >
             cairn.garden/c/@{handle}/{cairn.name}
           </div>
-          <p className="text-xs text-muted">URL name cannot be changed after creation.</p>
+          <p
+            className="meta"
+            style={{ marginTop: "var(--space-1)", marginBottom: 0 }}
+          >
+            URL name cannot be changed after planting.
+          </p>
         </div>
 
         <TextArea
-          label="Description (optional)"
+          label="Description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
@@ -195,13 +219,23 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
         />
       </section>
 
-      <section className="stack">
-        <span className="text-xs text-muted uppercase">Blessing</span>
+      <section
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-4)",
+        }}
+      >
+        <span className="meta" style={{ textTransform: "uppercase" }}>
+          Blessing
+        </span>
         <label
-          className="row"
           style={{
+            display: "flex",
+            alignItems: "center",
             gap: "var(--space-3)",
             cursor: "pointer",
+            fontSize: "var(--text-sm)",
           }}
         >
           <input
@@ -210,132 +244,122 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
             onChange={(e) => setBlessingEnabled(e.target.checked)}
             disabled={loading}
           />
-          <span className="text-sm">Grant blessings to visitors</span>
+          <span>Grant blessings to visitors</span>
         </label>
 
         {blessingEnabled && (
-          <Input
-            label="Blessing text"
-            value={blessingText}
-            onChange={(e) => setBlessingText(e.target.value)}
-            placeholder="May peace guide you"
-            disabled={loading}
-          />
-        )}
-      </section>
-
-      <section className="stack">
-        <span className="text-xs text-muted uppercase">Visitor Tracking</span>
-        <div className="stack" style={{ gap: "var(--space-2)" }}>
-          {TRACKING_PRESETS.map((preset) => (
-            <label
-              key={preset.value}
-              className="row"
-              style={{
-                gap: "var(--space-3)",
-                padding: "var(--space-3)",
-                border: `1px solid ${trackingPreset === preset.value ? "var(--cairn-text, var(--color-fg))" : "var(--cairn-accent, var(--color-border))"}`,
-                background: trackingPreset === preset.value ? "rgba(128,128,128,0.1)" : "transparent",
-                cursor: "pointer",
-              }}
-            >
-              <input
-                type="radio"
-                name="tracking"
-                value={preset.value}
-                checked={trackingPreset === preset.value}
-                onChange={(e) => setTrackingPreset(e.target.value as TrackingPreset)}
-                disabled={loading}
-              />
-              <div>
-                <div className="text-sm">{preset.label}</div>
-                <div className="text-xs text-muted">{preset.description}</div>
+          <>
+            <Input
+              label="Blessing text"
+              value={blessingText}
+              onChange={(e) => setBlessingText(e.target.value)}
+              placeholder="May peace guide you"
+              disabled={loading}
+            />
+            <div>
+              <span className="meta" style={{ textTransform: "uppercase" }}>
+                Trigger
+              </span>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "var(--space-2)",
+                  marginTop: "var(--space-2)",
+                }}
+              >
+                {(["on-visit", "on-token", "on-either"] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setBlessingTrigger(t)}
+                    disabled={loading}
+                    style={{
+                      padding: "var(--space-2) var(--space-3)",
+                      background:
+                        blessingTrigger === t
+                          ? "rgba(160, 128, 96, 0.15)"
+                          : "transparent",
+                      border: `1px solid ${blessingTrigger === t ? "var(--color-accent)" : "var(--color-bg-deep)"}`,
+                      color:
+                        blessingTrigger === t
+                          ? "var(--color-accent)"
+                          : "var(--color-text-muted)",
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "var(--text-xs)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {t}
+                  </button>
+                ))}
               </div>
-            </label>
-          ))}
-        </div>
-
-        <label
-          className="row"
-          style={{
-            gap: "var(--space-3)",
-            cursor: "pointer",
-          }}
-        >
-          <input
-            type="checkbox"
-            checked={showVisitorCount}
-            onChange={(e) => setShowVisitorCount(e.target.checked)}
-            disabled={loading}
-          />
-          <span className="text-sm">Show visitor count publicly</span>
-        </label>
-
-        {trackingPreset !== "none" && (
-          <div
-            style={{
-              padding: "var(--space-3)",
-              border: "1px solid var(--color-border)",
-              background: "var(--color-bg-secondary)",
-              marginTop: "var(--space-2)",
-            }}
-          >
-            <p className="text-xs text-muted" style={{ margin: 0 }}>
-              Visitor tracking uses your session to write visitor records to your ATProto repo.
-            </p>
-          </div>
+            </div>
+          </>
         )}
       </section>
 
-      <section className="stack">
-        <span className="text-xs text-muted uppercase">Theme</span>
+      <section
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-4)",
+        }}
+      >
+        <span className="meta" style={{ textTransform: "uppercase" }}>
+          Theme
+        </span>
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
+            gridTemplateColumns: "repeat(2, 1fr)",
             gap: "var(--space-3)",
           }}
         >
-          {(Object.keys(PRESET_THEMES) as Array<keyof typeof PRESET_THEMES>).map((key) => {
+          {(
+            Object.keys(PRESET_THEMES) as Array<keyof typeof PRESET_THEMES>
+          ).map((key) => {
             const theme = PRESET_THEMES[key];
             const meta = PRESET_METADATA[key];
             return (
-              <label
+              <button
                 key={key}
+                type="button"
+                onClick={() => setThemePreset(key)}
+                disabled={loading}
                 style={{
                   display: "flex",
                   flexDirection: "column",
                   padding: "var(--space-3)",
-                  border: `1px solid ${themePreset === key ? "var(--cairn-text, var(--color-fg))" : "var(--cairn-accent, var(--color-border))"}`,
+                  border: `1px solid ${themePreset === key ? "var(--color-accent)" : "transparent"}`,
                   background: theme.backgroundColor,
                   color: theme.textColor,
                   cursor: "pointer",
                   fontFamily: FONT_STACKS[theme.fontFamily],
+                  fontSize: "var(--text-sm)",
+                  textAlign: "left",
                 }}
               >
-                <input
-                  type="radio"
-                  name="theme"
-                  value={key}
-                  checked={themePreset === key}
-                  onChange={() => setThemePreset(key)}
-                  style={{ display: "none" }}
-                  disabled={loading}
-                />
-                <span className="text-sm">{meta.label}</span>
-                <span style={{ fontSize: "var(--font-size-xs)", color: theme.accentColor }}>
+                <span>{meta.label}</span>
+                <span
+                  style={{
+                    fontSize: "var(--text-xs)",
+                    color: theme.accentColor,
+                  }}
+                >
                   {meta.description}
                 </span>
-              </label>
+              </button>
             );
           })}
         </div>
 
         <label
-          className="row"
           style={{
+            display: "flex",
+            alignItems: "center",
             gap: "var(--space-3)",
             cursor: "pointer",
+            fontSize: "var(--text-sm)",
           }}
         >
           <input
@@ -344,7 +368,6 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
             onChange={(e) => {
               setCustomizeTheme(e.target.checked);
               if (e.target.checked && !customColors.backgroundColor) {
-                // Pre-fill custom colors from selected preset
                 setCustomColors({
                   backgroundColor: presetTheme.backgroundColor,
                   textColor: presetTheme.textColor,
@@ -355,73 +378,86 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
             }}
             disabled={loading}
           />
-          <span className="text-sm">Customize colors</span>
+          <span>Customize colors</span>
         </label>
 
         {customizeTheme && (
-          <div className="stack" style={{ gap: "var(--space-3)" }}>
-            <div className="row" style={{ gap: "var(--space-4)" }}>
-              <div className="stack" style={{ gap: "var(--space-1)", flex: 1 }}>
-                <label className="text-xs text-muted">Background</label>
-                <input
-                  type="color"
-                  value={customColors.backgroundColor || presetTheme.backgroundColor}
-                  onChange={(e) => setCustomColors({ ...customColors, backgroundColor: e.target.value })}
-                  disabled={loading}
-                  style={{ width: "100%", height: "2rem", cursor: "pointer" }}
-                />
-              </div>
-              <div className="stack" style={{ gap: "var(--space-1)", flex: 1 }}>
-                <label className="text-xs text-muted">Text</label>
-                <input
-                  type="color"
-                  value={customColors.textColor || presetTheme.textColor}
-                  onChange={(e) => setCustomColors({ ...customColors, textColor: e.target.value })}
-                  disabled={loading}
-                  style={{ width: "100%", height: "2rem", cursor: "pointer" }}
-                />
-              </div>
-              <div className="stack" style={{ gap: "var(--space-1)", flex: 1 }}>
-                <label className="text-xs text-muted">Accent</label>
-                <input
-                  type="color"
-                  value={customColors.accentColor || presetTheme.accentColor}
-                  onChange={(e) => setCustomColors({ ...customColors, accentColor: e.target.value })}
-                  disabled={loading}
-                  style={{ width: "100%", height: "2rem", cursor: "pointer" }}
-                />
-              </div>
-            </div>
-            <div className="stack" style={{ gap: "var(--space-1)" }}>
-              <label className="text-xs text-muted">Font</label>
-              <select
-                value={customColors.fontFamily || presetTheme.fontFamily}
-                onChange={(e) => setCustomColors({ ...customColors, fontFamily: e.target.value as ThemeConfig["fontFamily"] })}
+          <div style={{ display: "flex", gap: "var(--space-4)" }}>
+            <div style={{ flex: 1 }}>
+              <span className="meta">Background</span>
+              <input
+                type="color"
+                value={
+                  customColors.backgroundColor || presetTheme.backgroundColor
+                }
+                onChange={(e) =>
+                  setCustomColors({
+                    ...customColors,
+                    backgroundColor: e.target.value,
+                  })
+                }
                 disabled={loading}
                 style={{
-                  padding: "var(--space-2) var(--space-3)",
-                  border: "1px solid var(--color-border)",
-                  background: "var(--color-bg)",
-                  fontSize: "var(--font-size-sm)",
+                  width: "100%",
+                  height: "2rem",
+                  cursor: "pointer",
+                  marginTop: "var(--space-1)",
                 }}
-              >
-                <option value="mono">Monospace</option>
-                <option value="sans">Sans-serif</option>
-                <option value="serif">Serif</option>
-              </select>
+              />
+            </div>
+            <div style={{ flex: 1 }}>
+              <span className="meta">Text</span>
+              <input
+                type="color"
+                value={customColors.textColor || presetTheme.textColor}
+                onChange={(e) =>
+                  setCustomColors({
+                    ...customColors,
+                    textColor: e.target.value,
+                  })
+                }
+                disabled={loading}
+                style={{
+                  width: "100%",
+                  height: "2rem",
+                  cursor: "pointer",
+                  marginTop: "var(--space-1)",
+                }}
+              />
+            </div>
+            <div style={{ flex: 1 }}>
+              <span className="meta">Accent</span>
+              <input
+                type="color"
+                value={customColors.accentColor || presetTheme.accentColor}
+                onChange={(e) =>
+                  setCustomColors({
+                    ...customColors,
+                    accentColor: e.target.value,
+                  })
+                }
+                disabled={loading}
+                style={{
+                  width: "100%",
+                  height: "2rem",
+                  cursor: "pointer",
+                  marginTop: "var(--space-1)",
+                }}
+              />
             </div>
           </div>
         )}
       </section>
 
-      <div className="row" style={{ gap: "var(--space-3)" }}>
-        <Button type="submit" isDisabled={loading || !title}>
-          {loading ? "Saving..." : "Save Changes"}
+      <div style={{ display: "flex", gap: "var(--space-3)" }}>
+        <Button type="submit" disabled={loading || !title}>
+          {loading ? "Saving..." : "Save changes"}
         </Button>
         <Button
-          theme="SECONDARY"
+          variant="secondary"
+          type="button"
           onClick={() => router.push(`/c/${handle}/${cairn.name}`)}
-          isDisabled={loading}
+          disabled={loading}
         >
           Cancel
         </Button>

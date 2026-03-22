@@ -20,11 +20,6 @@ type Main = {
   cairn: l.AtUri
 
   /**
-   * Reference to the interaction that granted this blessing
-   */
-  interaction?: l.AtUri
-
-  /**
    * The blessing content
    */
   content?: BlessingContent
@@ -46,7 +41,6 @@ const main = /*#__PURE__*/ l.record<'tid', Main>(
   /*#__PURE__*/ l.object(
     {
       cairn: /*#__PURE__*/ l.string({ format: 'at-uri' }),
-      interaction: /*#__PURE__*/ l.string({ format: 'at-uri' }),
       content: /*#__PURE__*/ l.ref<BlessingContent>(
         (() => blessingContent) as any,
       ),

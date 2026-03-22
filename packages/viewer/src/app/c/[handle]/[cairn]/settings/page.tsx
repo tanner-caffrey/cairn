@@ -5,7 +5,7 @@ import { CairnAgent } from "@cairn-garden/sdk";
 import { SettingsForm } from "./settings-form";
 import { getSession } from "@/lib/session";
 import { getAgentForHandle, resolveDidToHandle } from "@/lib/pds";
-import { ActionBar, Card } from "@/components/srcl";
+import { NavBar } from "@/components/ui/NavBar";
 import { isMockMode, MOCK_USER } from "@/lib/mock-data";
 import { getMockCairnAgent } from "@/lib/mock-agent";
 
@@ -91,31 +91,25 @@ export default async function CairnSettingsPage({ params }: Props) {
 
   return (
     <div className="page">
-      <ActionBar
-        left={
-          <Link href="/dashboard" style={{ textDecoration: "none" }}>
-            Cairn
-          </Link>
-        }
-        right={
-          <Link
-            href={`/c/${decodedHandle}/${decodedCairnName}`}
-            style={{ textDecoration: "none", fontSize: "var(--font-size-sm)" }}
-          >
-            View Cairn →
-          </Link>
-        }
-      />
+      <NavBar right={
+        <Link
+          href={`/c/${decodedHandle}/${decodedCairnName}`}
+          style={{ textDecoration: "none", fontSize: "var(--font-size-sm)" }}
+        >
+          View Cairn →
+        </Link>
+      } />
 
       <main className="page-content">
-        <div className="stack" style={{ gap: "var(--space-8)" }}>
-          <Card title="Cairn Settings">
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+          <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
+            <h2 style={{ marginBottom: "var(--space-4)" }}>Cairn Settings</h2>
             <SettingsForm
               cairnUri={cairn.uri}
               cairn={cairn.value}
               handle={decodedHandle}
             />
-          </Card>
+          </section>
         </div>
       </main>
     </div>

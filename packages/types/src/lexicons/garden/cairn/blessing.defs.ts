@@ -9,7 +9,7 @@ const $nsid = 'garden.cairn.blessing'
 export { $nsid }
 
 /**
- * The current blessing a user carries from their last cairn interaction
+ * The current blessing a user carries — only one at a time
  */
 type Main = {
   $type: 'garden.cairn.blessing'
@@ -20,9 +20,14 @@ type Main = {
   cairn: l.AtUri
 
   /**
-   * Reference to the interaction that granted this blessing
+   * Reference to the visit that triggered this blessing
    */
-  interaction?: l.AtUri
+  visit?: l.AtUri
+
+  /**
+   * Reference to the token that triggered this blessing (if applicable)
+   */
+  token?: l.AtUri
 
   /**
    * The blessing content
@@ -43,7 +48,7 @@ type Main = {
 export type { Main }
 
 /**
- * The current blessing a user carries from their last cairn interaction
+ * The current blessing a user carries — only one at a time
  */
 const main = /*#__PURE__*/ l.record<'literal:self', Main>(
   'literal:self',
@@ -51,7 +56,8 @@ const main = /*#__PURE__*/ l.record<'literal:self', Main>(
   /*#__PURE__*/ l.object(
     {
       cairn: /*#__PURE__*/ l.string({ format: 'at-uri' }),
-      interaction: /*#__PURE__*/ l.string({ format: 'at-uri' }),
+      visit: /*#__PURE__*/ l.string({ format: 'at-uri' }),
+      token: /*#__PURE__*/ l.string({ format: 'at-uri' }),
       content: /*#__PURE__*/ l.ref<BlessingContent>(
         (() => blessingContent) as any,
       ),

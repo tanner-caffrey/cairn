@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ActionBar, Card } from "@/components/srcl";
+import { NavBar } from "@/components/ui/NavBar";
 import { LoginForm } from "./login-form";
 import { isMockMode } from "@/lib/mock-data";
 import { getSession } from "@/lib/session";
@@ -11,31 +11,26 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   const session = await getSession();
   if (session) {
-    redirect("/dashboard");
+    redirect("/journal");
   }
 
   const mockAvailable = isMockMode();
   return (
     <div className="page">
-      <ActionBar
-        left={
-          <Link href="/" style={{ textDecoration: "none" }}>
-            Cairn
-          </Link>
-        }
-      />
+      <NavBar />
 
       <main className="page-content">
         <div style={{ maxWidth: "24rem", margin: "0 auto", marginTop: "var(--space-16)" }}>
-          <Card title="Sign In">
-            <div className="stack">
-              <p className="text-muted">
+          <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
+            <h2 style={{ marginBottom: "var(--space-4)" }}>Sign In</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+              <p style={{ color: "var(--color-muted)" }}>
                 Enter your ATProto handle to continue.
               </p>
 
               <Suspense
                 fallback={
-                  <div className="text-muted" style={{ padding: "var(--space-8)" }}>
+                  <div style={{ color: "var(--color-muted)", padding: "var(--space-8)" }}>
                     Loading...
                   </div>
                 }
@@ -43,11 +38,12 @@ export default async function LoginPage() {
                 <LoginForm mockAvailable={mockAvailable} />
               </Suspense>
             </div>
-          </Card>
+          </section>
 
           <div style={{ marginTop: "var(--space-8)" }}>
-            <Card title="New to ATProto?">
-              <p className="text-muted">
+            <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
+              <h2 style={{ marginBottom: "var(--space-4)" }}>New to ATProto?</h2>
+              <p style={{ color: "var(--color-muted)" }}>
                 Create an account on{" "}
                 <a
                   href="https://bsky.app"
@@ -58,7 +54,7 @@ export default async function LoginPage() {
                 </a>{" "}
                 to get started.
               </p>
-            </Card>
+            </section>
           </div>
         </div>
       </main>

@@ -1,0 +1,197 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.error {
+  padding: var(--space-3);
+  border: 1px solid var(--color-error);
+  color: var(--color-error);
+  font-size: var(--text-sm);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.sectionLabel {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0;
+  font-weight: 400;
+}
+
+.fieldLabel {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.urlField {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.urlPrefix {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+
+.urlInput {
+  flex: 1;
+  padding: var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-text-subtle);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.urlInput:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.tagGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tagOption {
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-bg-deep);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.tagOption:hover {
+  border-color: var(--color-text-subtle);
+  color: var(--color-text);
+}
+
+.tagSelected {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: rgba(160, 128, 96, 0.1);
+}
+
+.customTagRow {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.symbolGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.symbolOption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-bg-deep);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.symbolOption:hover {
+  border-color: var(--color-text-subtle);
+}
+
+.symbolSelected {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.symbolIcon {
+  font-size: var(--text-lg);
+}
+
+.triggerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.triggerDesc {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+  margin-top: var(--space-1);
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+
+.themeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+}
+
+.themeOption {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.themeOption:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.themeSelected {
+  border-color: var(--color-accent) !important;
+}
+
+.colorRow {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.colorField {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.colorInput {
+  width: 100%;
+  height: 2rem;
+  cursor: pointer;
+  border: 1px solid var(--color-bg-deep);
+  background: transparent;
+}

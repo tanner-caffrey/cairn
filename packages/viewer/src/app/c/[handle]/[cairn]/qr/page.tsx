@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CairnAgent } from "@cairn-garden/sdk";
 import { getAgentForHandle } from "@/lib/pds";
-import { ActionBar, Card } from "@/components/srcl";
+import { NavBar } from "@/components/ui/NavBar";
 import { QRDisplay } from "@/components/QRDisplay";
 import { isMockMode, MOCK_USER } from "@/lib/mock-data";
 import { getMockCairnAgent } from "@/lib/mock-agent";
@@ -46,38 +46,36 @@ export default async function QRPage({ params }: Props) {
   }
 
   const { value } = cairn;
-  const cairnUrl = value.shortCode
-    ? `https://cairn.garden/c/${value.shortCode}`
-    : `https://cairn.garden/c/${decodedHandle}/${decodedCairnName}`;
+  const cairnUrl = `https://cairn.garden/c/${decodedHandle}/${decodedCairnName}`;
 
   return (
     <div className="page">
-      <ActionBar
-        left={
-          <Link href={`/c/${decodedHandle}/${decodedCairnName}`} style={{ textDecoration: "none" }}>
-            &larr; Back
-          </Link>
-        }
-      />
+      <NavBar right={
+        <Link href={`/c/${decodedHandle}/${decodedCairnName}`} style={{ textDecoration: "none", fontSize: "var(--font-size-sm)" }}>
+          &larr; Back
+        </Link>
+      } />
 
       <main className="page-content">
-        <div className="stack" style={{ gap: "var(--space-8)" }}>
-          <Card title={`QR CODE: ${value.title.toUpperCase()}`}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
+          <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
+            <h2 style={{ marginBottom: "var(--space-4)" }}>QR CODE: {value.title.toUpperCase()}</h2>
             <QRDisplay url={cairnUrl} title={value.title} />
-          </Card>
+          </section>
 
-          <Card title="How to use" mode="left">
-            <div className="stack">
+          <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
+            <h2 style={{ marginBottom: "var(--space-4)" }}>How to use</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
               <ul style={{ margin: 0, paddingLeft: "var(--space-4)" }}>
                 <li>Download and print the QR code</li>
                 <li>Place near a physical cairn or memorial</li>
                 <li>Visitors scan to access the digital shrine</li>
               </ul>
-              <p className="text-xs text-muted" style={{ marginTop: "var(--space-3)" }}>
-                The QR code links to {value.shortCode ? "your short URL" : "your cairn page"} for easy scanning.
+              <p className="meta" style={{ marginTop: "var(--space-3)" }}>
+                The QR code links to your cairn page for easy scanning.
               </p>
             </div>
-          </Card>
+          </section>
         </div>
       </main>
     </div>

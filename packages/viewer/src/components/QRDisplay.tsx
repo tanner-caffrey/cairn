@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/srcl";
+import { Button } from "@/components/ui/Button";
 
 interface QRDisplayProps {
   url: string;
@@ -22,7 +22,7 @@ export function QRDisplay({ url, title }: QRDisplayProps) {
   };
 
   return (
-    <div className="stack" style={{ gap: "var(--space-4)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
       <div
         style={{
           display: "flex",
@@ -39,8 +39,8 @@ export function QRDisplay({ url, title }: QRDisplayProps) {
         />
       </div>
 
-      <div className="row" style={{ gap: "var(--space-3)", justifyContent: "center" }}>
-        <label className="text-sm text-muted">Size:</label>
+      <div style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center" }}>
+        <label className="meta">Size:</label>
         <select
           value={size}
           onChange={(e) => setSize(Number(e.target.value))}
@@ -58,18 +58,19 @@ export function QRDisplay({ url, title }: QRDisplayProps) {
         </select>
       </div>
 
-      <div className="row" style={{ gap: "var(--space-3)", justifyContent: "center" }}>
-        <Button onClick={() => handleDownload("svg")} theme="SECONDARY">
+      <div style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center" }}>
+        <Button onClick={() => handleDownload("svg")} variant="secondary">
           Download SVG
         </Button>
-        <Button onClick={() => handleDownload("png")} theme="SECONDARY">
+        <Button onClick={() => handleDownload("png")} variant="secondary">
           Download PNG
         </Button>
       </div>
 
       <p
-        className="text-xs text-muted text-center"
+        className="meta"
         style={{
+          textAlign: "center",
           fontFamily: "var(--font-family-mono)",
           wordBreak: "break-all",
         }}

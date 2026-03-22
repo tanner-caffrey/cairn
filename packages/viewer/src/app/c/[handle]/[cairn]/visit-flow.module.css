@@ -1,0 +1,75 @@
+.offline,
+.authPrompt {
+  text-align: center;
+  padding: var(--space-6);
+  color: var(--cairn-accent, var(--color-text-muted));
+  font-size: var(--text-sm);
+}
+
+.authPrompt p {
+  margin: 0 0 var(--space-4);
+}
+
+.visitArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+}
+
+.visitHint {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-accent, var(--color-text-subtle));
+  text-align: center;
+  margin: 0;
+}
+
+.error {
+  padding: var(--space-3);
+  border: 1px solid var(--color-error);
+  color: var(--color-error);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-3);
+}
+
+.tokenArea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.tokenTitle {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+.tokenActions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.confirmation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.confirmIcon {
+  font-size: var(--text-3xl);
+}
+
+.confirmText {
+  margin: 0;
+}
+
+.blessingReceived {
+  font-size: var(--text-sm);
+  color: var(--cairn-accent, var(--color-text-muted));
+  margin: 0;
+}
