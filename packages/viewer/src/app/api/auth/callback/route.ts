@@ -1,8 +1,8 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextRequest } from "next/server";
 import { getOAuthClient } from "@/lib/oauth";
 import { isDidAllowed } from "@/lib/allowlist";
+import { startLoginSession } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -17,15 +17,7 @@ export async function GET(request: NextRequest) {
       redirect("/login?error=not_allowed");
     }
 
-    // Store session DID in cookie
-    const cookieStore = await cookies();
-    cookieStore.set("cairn_did", session.did, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-      path: "/",
-    });
+    await startLoginSession(session.did);
 
     redirect("/dashboard");
   } catch (error: unknown) {
