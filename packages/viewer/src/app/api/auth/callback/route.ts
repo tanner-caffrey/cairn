@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
 
     await startLoginSession(session.did);
 
-    redirect("/dashboard");
+    redirect("/journal");
   } catch (error: unknown) {
     // Rethrow Next.js redirects
     const digest = error instanceof Error && "digest" in error ? (error as { digest: string }).digest : "";
