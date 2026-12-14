@@ -206,7 +206,7 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
             className="meta"
             style={{ marginTop: "var(--space-1)", marginBottom: 0 }}
           >
-            URL name cannot be changed after planting.
+            URL name cannot be changed after raising.
           </p>
         </div>
 
@@ -227,7 +227,7 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
         }}
       >
         <span className="meta" style={{ textTransform: "uppercase" }}>
-          Blessing
+          Charm
         </span>
         <label
           style={{
@@ -244,13 +244,13 @@ export function SettingsForm({ cairnUri, cairn, handle }: SettingsFormProps) {
             onChange={(e) => setBlessingEnabled(e.target.checked)}
             disabled={loading}
           />
-          <span>Grant blessings to visitors</span>
+          <span>Grant charms to visitors</span>
         </label>
 
         {blessingEnabled && (
           <>
             <Input
-              label="Blessing text"
+              label="Charm text"
               value={blessingText}
               onChange={(e) => setBlessingText(e.target.value)}
               placeholder="May peace guide you"

@@ -48,8 +48,8 @@ export default function AboutPage() {
             <h2 style={{ marginBottom: "var(--space-4)" }}>What is a cairn?</h2>
             <p style={{ color: "var(--color-muted)" }}>
               A cairn is a digital space you create where others can visit,
-              interact, and receive blessings. Each cairn has a type that defines
-              its purpose and the kinds of interactions it invites.
+              visit, and receive charms. Each cairn has its own purpose
+              and invites different kinds of interactions.
             </p>
           </section>
 
@@ -86,11 +86,11 @@ export default function AboutPage() {
           </section>
 
           <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
-            <h2 style={{ marginBottom: "var(--space-4)" }}>Blessings</h2>
+            <h2 style={{ marginBottom: "var(--space-4)" }}>Charms</h2>
             <p style={{ color: "var(--color-muted)" }}>
-              When you interact with a cairn, you may receive a blessing. You can
-              carry one blessing at a time. When you receive a new blessing, your
-              previous one is archived in your blessing history.
+              When you visit a cairn, you may receive a charm &mdash; a blessing,
+              a relic, a keepsake. You carry one at a time. When you receive a
+              new charm, your previous one is archived.
             </p>
           </section>
 

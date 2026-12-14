@@ -183,7 +183,7 @@ export default async function CairnPage({ params }: Props) {
                 {value.blessingConfig.symbol || "✦"}
               </span>
               <div>
-                <p className={styles.blessingLabel}>Blessing available</p>
+                <p className={styles.blessingLabel}>Charm available</p>
                 <p className={styles.blessingText}>
                   {value.blessingConfig.text}
                 </p>

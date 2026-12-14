@@ -1,15 +1,16 @@
-/* Cairn — Digital shrines on ATProto */
-/* Visual identity: firelight on stone — warm, earthy, contemplative */
+/* Cairn — Digital shrines, memorials, and landmarks */
+/* Visual identity: moss & stone — green base, gold warmth, stone grey */
 
 :root {
-  /* Platform palette */
-  --color-bg: #2C231E;
-  --color-bg-subtle: #3A3430;
-  --color-bg-deep: #5A4E3E;
+  /* Platform palette — "Moss & Stone" */
+  --color-bg: #1E2A21;
+  --color-bg-subtle: #2A3430;
+  --color-bg-deep: #3A3E36;
   --color-text: #E8DCC8;
-  --color-text-muted: #8B7A62;
-  --color-text-subtle: #6B5E4A;
+  --color-text-muted: #9A9688;
+  --color-text-subtle: #6B6558;
   --color-accent: #A08060;
+  --color-accent-secondary: #8AA080;
   --color-error: #C25D5D;
   --color-success: #6B8E6B;
 
@@ -63,6 +64,9 @@ body {
   background-color: var(--color-bg);
   margin: 0;
   padding: 0;
+  /* Topographic contour pattern — subtle, felt more than seen */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%233A3E36' stroke-width='0.6' opacity='0.35'%3E%3Cellipse cx='200' cy='200' rx='180' ry='120'/%3E%3Cellipse cx='200' cy='200' rx='150' ry='95'/%3E%3Cellipse cx='200' cy='200' rx='120' ry='70'/%3E%3Cellipse cx='200' cy='200' rx='90' ry='50'/%3E%3Cellipse cx='200' cy='200' rx='55' ry='30'/%3E%3Cellipse cx='70' cy='350' rx='120' ry='80' transform='rotate(-15 70 350)'/%3E%3Cellipse cx='70' cy='350' rx='90' ry='55' transform='rotate(-15 70 350)'/%3E%3Cellipse cx='70' cy='350' rx='55' ry='30' transform='rotate(-15 70 350)'/%3E%3Cellipse cx='350' cy='60' rx='100' ry='65' transform='rotate(25 350 60)'/%3E%3Cellipse cx='350' cy='60' rx='70' ry='40' transform='rotate(25 350 60)'/%3E%3Cellipse cx='350' cy='60' rx='35' ry='18' transform='rotate(25 350 60)'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 400px 400px;
 }
 
 /* Typography */

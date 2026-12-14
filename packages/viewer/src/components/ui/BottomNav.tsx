@@ -7,7 +7,7 @@ import styles from "./BottomNav.module.css";
 const tabs = [
   { href: "/", label: "Trail", icon: "◇" },
   { href: "/journal", label: "Journal", icon: "◈" },
-  { href: "/plant", label: "Plant", icon: "+" },
+  { href: "/plant", label: "Raise", icon: "+" },
 ] as const;
 
 export function BottomNav() {

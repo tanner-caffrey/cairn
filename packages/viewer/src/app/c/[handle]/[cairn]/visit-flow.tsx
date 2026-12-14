@@ -43,7 +43,7 @@ export function VisitFlow({
   if (!isLoggedIn) {
     return (
       <div className={styles.authPrompt}>
-        <p>Sign in to visit this cairn and leave a token.</p>
+        <p>Sign in to visit this cairn.</p>
         <Link href="/login">
           <Button variant="secondary">Sign in</Button>
         </Link>
@@ -122,7 +122,7 @@ export function VisitFlow({
         <p className={styles.confirmText}>Your token has been left.</p>
         {blessingConfig?.enabled && (
           <p className={styles.blessingReceived}>
-            You now carry: {blessingConfig.text}
+            You now carry a charm: {blessingConfig.text}
           </p>
         )}
         <Button

@@ -7,7 +7,7 @@ import styles from "./NavBar.module.css";
 const navLinks = [
   { href: "/", label: "Trail" },
   { href: "/journal", label: "Journal" },
-  { href: "/plant", label: "Plant" },
+  { href: "/plant", label: "Raise" },
 ] as const;
 
 interface NavBarProps {

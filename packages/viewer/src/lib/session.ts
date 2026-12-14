@@ -13,15 +13,12 @@ export interface MockSession {
 
 export async function getSession() {
   if (isMockMode()) {
-    const cookieStore = await cookies();
-    const mockEnabled = cookieStore.get("cairn_mock")?.value === "true";
-    if (mockEnabled) {
-      return {
-        did: MOCK_USER.did,
-        handle: MOCK_USER.handle,
-        isMock: true as const,
-      };
-    }
+    // In development, auto-enable mock mode (no cookie required)
+    return {
+      did: MOCK_USER.did,
+      handle: MOCK_USER.handle,
+      isMock: true as const,
+    };
   }
 
   const cookieStore = await cookies();
@@ -45,22 +42,12 @@ export async function getSession() {
 
 export async function getCairnAgent(): Promise<CairnAgent | MockCairnAgent | null> {
   if (isMockMode()) {
-    const cookieStore = await cookies();
-    const mockEnabled = cookieStore.get("cairn_mock")?.value === "true";
-    if (mockEnabled) {
-      return getMockCairnAgent();
-    }
+    // In development, auto-enable mock mode
+    return getMockCairnAgent();
   }
 
   const oauthSession = await getSession();
   if (!oauthSession || "isMock" in oauthSession) {
-    if (isMockMode()) {
-      const cookieStore = await cookies();
-      const mockEnabled = cookieStore.get("cairn_mock")?.value === "true";
-      if (mockEnabled) {
-        return getMockCairnAgent();
-      }
-    }
     return null;
   }
 

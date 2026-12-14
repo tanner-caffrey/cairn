@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Create cairn error:", error);
     return NextResponse.json(
-      { error: "Failed to plant cairn" },
+      { error: "Failed to raise cairn" },
       { status: 500 }
     );
   }

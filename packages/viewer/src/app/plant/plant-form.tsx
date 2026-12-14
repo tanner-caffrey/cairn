@@ -129,7 +129,7 @@ export function PlantForm() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to plant cairn");
+        throw new Error(data.error || "Failed to raise cairn");
       }
 
       router.push("/journal");
@@ -275,7 +275,7 @@ export function PlantForm() {
 
       {/* Blessing config */}
       <section className={styles.section}>
-        <h2 className={styles.sectionLabel}>Blessing</h2>
+        <h2 className={styles.sectionLabel}>Charm</h2>
         <label className={styles.checkboxRow}>
           <input
             type="checkbox"
@@ -283,7 +283,7 @@ export function PlantForm() {
             onChange={(e) => setBlessingEnabled(e.target.checked)}
             disabled={loading}
           />
-          <span>Grant blessings to visitors</span>
+          <span>Grant charms to visitors</span>
         </label>
 
         {blessingEnabled && (
@@ -305,7 +305,7 @@ export function PlantForm() {
             </div>
 
             <Input
-              label="Blessing text"
+              label="Charm text"
               value={blessingText}
               onChange={(e) => setBlessingText(e.target.value)}
               placeholder="May the forest guide your path"
@@ -313,7 +313,7 @@ export function PlantForm() {
             />
 
             <Input
-              label="Blessing symbol"
+              label="Charm symbol"
               value={blessingSymbol}
               onChange={(e) => setBlessingSymbol(e.target.value)}
               placeholder="✦"
@@ -433,7 +433,7 @@ export function PlantForm() {
       </section>
 
       <Button type="submit" disabled={loading || !name || !title}>
-        {loading ? "Planting..." : "Plant this cairn"}
+        {loading ? "Raising..." : "Raise this cairn"}
       </Button>
     </form>
   );

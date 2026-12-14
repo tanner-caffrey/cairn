@@ -11,7 +11,7 @@ import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "Journal | Cairn",
-  description: "Your visits, tokens, and blessings",
+  description: "Your visits, tokens, and charms",
 };
 
 export default async function JournalPage() {
@@ -73,7 +73,7 @@ export default async function JournalPage() {
 
         {/* Current blessing */}
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Current Blessing</h2>
+          <h2 className={styles.sectionTitle}>Current Charm</h2>
           {blessing ? (
             <div className={styles.blessingCard}>
               <span className={styles.blessingSymbol}>
@@ -81,7 +81,7 @@ export default async function JournalPage() {
               </span>
               <div>
                 <p className={styles.blessingText}>
-                  {blessing.value.content?.text || "A blessing"}
+                  {blessing.value.content?.text || "A charm"}
                 </p>
                 <p className="meta">
                   Received{" "}
@@ -91,7 +91,7 @@ export default async function JournalPage() {
             </div>
           ) : (
             <p className={styles.empty}>
-              No blessing yet. Visit a cairn to receive one.
+              No charm yet. Visit a cairn to receive one.
             </p>
           )}
         </section>
@@ -99,9 +99,9 @@ export default async function JournalPage() {
         {/* Cairns you've planted */}
         <section className={styles.section}>
           <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Cairns You&apos;ve Planted</h2>
+            <h2 className={styles.sectionTitle}>Cairns You&apos;ve Raised</h2>
             <Link href="/plant">
-              <Button variant="secondary">Plant a cairn</Button>
+              <Button variant="secondary">Raise a cairn</Button>
             </Link>
           </div>
           {cairns.records.length > 0 ? (
@@ -128,7 +128,7 @@ export default async function JournalPage() {
             </div>
           ) : (
             <p className={styles.empty}>
-              You haven&apos;t planted any cairns yet.
+              You haven&apos;t raised any cairns yet.
             </p>
           )}
         </section>
@@ -177,13 +177,13 @@ export default async function JournalPage() {
 
         {/* Blessing history */}
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Blessing History</h2>
+          <h2 className={styles.sectionTitle}>Charm History</h2>
           {history.records.length > 0 ? (
             <div className={styles.list}>
               {history.records.map((record) => (
                 <div key={record.uri} className={styles.historyItem}>
                   <span>{record.value.content?.symbol || "✦"}</span>
-                  <span>{record.value.content?.text || "A blessing"}</span>
+                  <span>{record.value.content?.text || "A charm"}</span>
                   <span className="meta" style={{ marginLeft: "auto" }}>
                     {new Date(record.value.receivedAt).toLocaleDateString()}
                   </span>
@@ -192,7 +192,7 @@ export default async function JournalPage() {
             </div>
           ) : (
             <p className={styles.empty}>
-              Your blessing history will appear here.
+              Your charm history will appear here.
             </p>
           )}
         </section>

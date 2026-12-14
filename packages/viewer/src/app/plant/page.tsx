@@ -6,8 +6,8 @@ import { BottomNav } from "@/components/ui/BottomNav";
 import { PlantForm } from "./plant-form";
 
 export const metadata: Metadata = {
-  title: "Plant a Cairn | Cairn",
-  description: "Plant a new cairn on the trail",
+  title: "Raise a Cairn | Cairn",
+  description: "Raise a new cairn on the trail",
 };
 
 export default async function PlantPage() {
@@ -23,7 +23,7 @@ export default async function PlantPage() {
 
       <main className="page-content">
         <h1 style={{ fontSize: "var(--text-2xl)", marginBottom: "var(--space-8)" }}>
-          Plant a Cairn
+          Raise a Cairn
         </h1>
         <PlantForm />
       </main>
