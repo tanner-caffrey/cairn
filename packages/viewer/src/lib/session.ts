@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { randomBytes } from "node:crypto";
+import { Redis } from "@upstash/redis";
 import { getOAuthClient } from "./oauth";
 import { CairnAgent } from "@cairn-garden/sdk";
 import { Agent } from "@atproto/api";
@@ -21,8 +23,7 @@ export async function getSession() {
     };
   }
 
-  const cookieStore = await cookies();
-  const did = cookieStore.get("cairn_did")?.value;
+  const did = await getLoginDid();
 
   if (!did) {
     return null;
@@ -55,4 +56,78 @@ export async function getCairnAgent(): Promise<CairnAgent | MockCairnAgent | nul
   const agent = new Agent(oauthSession.session);
 
   return new CairnAgent({ agent });
+}
+
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL!,
+  token: process.env.KV_REST_API_TOKEN!,
+});
+
+const SESSION_COOKIE = "cairn_session";
+const SESSION_ID = /^[A-Za-z0-9_-]{43}$/;
+const SESSION_TTL = 60 * 60 * 24 * 30; // 30 days, same as the stored OAuth session
+
+// The cookie holds a random id and Redis maps it to the DID, so knowing
+// someone's DID is not enough to act as them.
+const sessionKey = (id: string) => `login-session:${id}`;
+// Every session id of one account, so logging out can end all of them.
+const accountKey = (did: string) => `login-sessions:${did}`;
+
+/** Log this browser in. */
+export async function startLoginSession(did: string) {
+  const id = randomBytes(32).toString("base64url");
+  await redis.set(sessionKey(id), { did }, { ex: SESSION_TTL });
+  await redis.sadd(accountKey(did), id);
+  await redis.expire(accountKey(did), SESSION_TTL);
+
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE, id, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: SESSION_TTL,
+    path: "/",
+  });
+  // Older builds kept the DID itself in this cookie. It is no longer read.
+  cookieStore.delete("cairn_did");
+}
+
+/**
+ * Log out. Returns the DID that was logged in, if any.
+ *
+ * The caller revokes the account's OAuth session, which all of its browsers
+ * share, so every login session of the account ends here, not only this one.
+ */
+export async function endLoginSession(): Promise<string | undefined> {
+  const cookieStore = await cookies();
+  const id = cookieStore.get(SESSION_COOKIE)?.value;
+  const did = await getLoginDid();
+
+  if (id && did) {
+    try {
+      const ids = await redis.smembers(accountKey(did));
+      await redis.del(accountKey(did), sessionKey(id), ...ids.map(sessionKey));
+    } catch (error) {
+      console.error("Failed to end login sessions:", error);
+    }
+  }
+  cookieStore.delete(SESSION_COOKIE);
+  cookieStore.delete("cairn_did");
+  return did;
+}
+
+async function getLoginDid(): Promise<string | undefined> {
+  const cookieStore = await cookies();
+  const id = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!id || !SESSION_ID.test(id)) {
+    return undefined;
+  }
+
+  try {
+    const session = await redis.get<{ did: string }>(sessionKey(id));
+    return session?.did;
+  } catch (error) {
+    console.error("Failed to read login session:", error);
+    return undefined;
+  }
 }
