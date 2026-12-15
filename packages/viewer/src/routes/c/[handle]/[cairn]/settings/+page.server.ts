@@ -16,6 +16,7 @@ import {
 	resolveMockHandleToDid
 } from '$lib/server/mock-data';
 import { getMockCairnAgent } from '$lib/server/mock-agent';
+import { toPlainData } from '$lib/server/pojo';
 
 async function loadCairn(
 	handle: string,
@@ -113,7 +114,7 @@ export const load: PageServerLoad = async (event) => {
 		? getBlobRefProxyUrl(creatorDid, cairn.value.imagery)
 		: null;
 
-	return {
+	return toPlainData({
 		handle: decodedHandle,
 		cairnName: decodedCairnName,
 		cairn,
@@ -121,5 +122,5 @@ export const load: PageServerLoad = async (event) => {
 		spacesSupported,
 		circleMembers,
 		existingImageUrl
-	};
+	});
 };

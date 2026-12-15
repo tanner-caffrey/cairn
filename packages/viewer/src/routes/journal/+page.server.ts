@@ -20,6 +20,7 @@ import {
 import { getPassiveViewCount } from '$lib/server/counts';
 import { isMockMode, MOCK_USER } from '$lib/server/mock-data';
 import { getMockCairnAgent } from '$lib/server/mock-agent';
+import { toPlainData } from '$lib/server/pojo';
 
 export interface JournalVisitItem {
 	uri: string;
@@ -224,7 +225,7 @@ export const load: PageServerLoad = async (event) => {
 	const raisedStats: Record<string, { pendingCount: number; viewCount: number }> =
 		Object.fromEntries(raisedStatsEntries);
 
-	return {
+	return toPlainData({
 		did,
 		userHandle,
 		userIdentifier,
@@ -237,5 +238,5 @@ export const load: PageServerLoad = async (event) => {
 		tokens: tokensRes.records,
 		history,
 		summaries
-	};
+	});
 };

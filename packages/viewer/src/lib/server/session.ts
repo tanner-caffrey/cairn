@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
-import { Agent, AtpAgent } from '@atproto/api';
+import { Agent } from '@atproto/api';
 import {
 	CairnAgent,
 	supportsSpaces,
@@ -8,7 +8,7 @@ import {
 } from '@cairn-garden/sdk';
 import { getRuntimeEnv, type RuntimeEnv } from './env';
 import { getBaseUrl, getOAuthClient, isLoopbackBaseUrl } from './oauth';
-import { resolveDidToHandle, resolvePdsEndpoint } from './pds';
+import { createPublicPdsAgent, resolveDidToHandle, resolvePdsEndpoint } from './pds';
 import { isMockMode, MOCK_USER } from './mock-data';
 import { getMockCairnAgent, MockCairnAgent } from './mock-agent';
 
@@ -298,7 +298,7 @@ export async function getPublicCairnAgent(
 
 	if (!pdsUrl) return null;
 
-	const agent = new AtpAgent({ service: pdsUrl });
+	const agent = createPublicPdsAgent(pdsUrl, resolvedEnv, db);
 	const cairnAgent = new CairnAgent({ agent, did });
 
 	return {

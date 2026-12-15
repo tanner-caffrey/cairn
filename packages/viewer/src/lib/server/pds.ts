@@ -1,5 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { AtpAgent } from '@atproto/api';
+import type { AtpAgent } from '@atproto/api';
 import { isMockMode, resolveMockDidToHandle, resolveMockHandleToDid } from './mock-data';
 import type { RuntimeEnv } from './env';
 import { getStore } from './store';
@@ -331,6 +331,99 @@ export async function resolvePdsEndpoint(
 /** Alias preserved for backwards compatibility. */
 export const resolvePds = resolvePdsEndpoint;
 
+interface XrpcErrorBody {
+	error?: string;
+	message?: string;
+}
+
+class PublicXrpcError extends Error {
+	error?: string;
+	status: number;
+	constructor(status: number, body?: XrpcErrorBody) {
+		super(body?.message || body?.error || `XRPC request failed with status ${status}`);
+		this.name = 'PublicXrpcError';
+		this.error = body?.error;
+		this.status = status;
+	}
+}
+
+/**
+ * Ultra-lightweight `fetch`-only public ATProto PDS client compatible with
+ * `CairnAgent`'s read methods (`getRecord`, `listRecords`, `resolveHandle`).
+ *
+ * Avoids instantiating `@atproto/api`'s `AtpAgent` (which parses Bluesky's
+ * full lexicon tree on every Worker invocation, costing ~50ms CPU) and returns
+ * pure JSON POJOs without hydrating non-POJO `BlobRef` / `CID` class instances.
+ */
+export function createPublicPdsAgent(
+	pdsUrl: string,
+	env?: RuntimeEnv | Partial<Env>,
+	db?: D1Database
+): AtpAgent {
+	const base = pdsUrl.replace(/\/+$/, '');
+
+	async function xrpcGet<T>(nsid: string, params: Record<string, string | number | undefined>): Promise<{ data: T }> {
+		const search = new URLSearchParams();
+		for (const [k, v] of Object.entries(params)) {
+			if (v !== undefined && v !== '') {
+				search.set(k, String(v));
+			}
+		}
+		const url = `${base}/xrpc/${nsid}?${search.toString()}`;
+		const res = await fetch(url, {
+			headers: {
+				Accept: 'application/json',
+				'User-Agent': USER_AGENT
+			},
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+		});
+		if (!res.ok) {
+			const body = (await res.json().catch(() => undefined)) as XrpcErrorBody | undefined;
+			throw new PublicXrpcError(res.status, body);
+		}
+		const data = (await res.json()) as T;
+		return { data };
+	}
+
+	const lightweightAgent = {
+		did: undefined as string | undefined,
+		async resolveHandle(params: { handle: string }): Promise<{ data: { did: string } }> {
+			const resolved = await resolveHandleToDid(params.handle, env, db);
+			if (resolved) {
+				return { data: { did: resolved } };
+			}
+			return xrpcGet<{ did: string }>('com.atproto.identity.resolveHandle', {
+				handle: params.handle
+			});
+		},
+		com: {
+			atproto: {
+				repo: {
+					getRecord(params: { repo: string; collection: string; rkey: string }) {
+						return xrpcGet<{ uri: string; cid?: string; value: Record<string, unknown> }>(
+							'com.atproto.repo.getRecord',
+							params
+						);
+					},
+					listRecords(params: {
+						repo: string;
+						collection: string;
+						limit?: number;
+						cursor?: string;
+					}) {
+						return xrpcGet<{
+							records: Array<{ uri: string; cid: string; value: Record<string, unknown> }>;
+							cursor?: string;
+						}>('com.atproto.repo.listRecords', params);
+					}
+				}
+			}
+		}
+	};
+
+	return lightweightAgent as unknown as AtpAgent;
+}
+
 export async function getAgentForHandle(
 	handleOrDid: string,
 	env?: RuntimeEnv | Partial<Env>,
@@ -338,5 +431,5 @@ export async function getAgentForHandle(
 ): Promise<AtpAgent | null> {
 	const pdsUrl = await resolvePdsEndpoint(handleOrDid, env, db);
 	if (!pdsUrl) return null;
-	return new AtpAgent({ service: pdsUrl });
+	return createPublicPdsAgent(pdsUrl, env, db);
 }

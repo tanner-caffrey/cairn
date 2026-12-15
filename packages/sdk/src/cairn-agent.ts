@@ -96,6 +96,16 @@ export function parseAtUri(uri: string): ParsedAtUri {
   throw new Error(`Invalid AT URI: ${uri}`)
 }
 
+/**
+ * Normalize ATProto SDK record values into plain JSON objects so hydrated
+ * `BlobRef` / `CID` class instances become `{ $type: 'blob', ref: { $link } }`
+ * POJOs safe for SvelteKit `devalue` and JSON serialization.
+ */
+function toPlainJson<T>(value: T): T {
+  if (value === undefined || value === null) return value
+  return JSON.parse(JSON.stringify(value)) as T
+}
+
 export class CairnAgent {
   private agent: Agent | AtpAgent
   private explicitDid?: string
@@ -196,7 +206,7 @@ export class CairnAgent {
       return {
         uri,
         cid: response.data.cid ?? '',
-        value: response.data.value as unknown as CairnDefinition,
+        value: toPlainJson(response.data.value as unknown as CairnDefinition),
       }
     } catch (error: unknown) {
       const err = error as { error?: string; message?: string }
@@ -222,7 +232,7 @@ export class CairnAgent {
       records: response.data.records.map((r) => ({
         uri: r.uri,
         cid: r.cid,
-        value: r.value as unknown as CairnDefinition,
+        value: toPlainJson(r.value as unknown as CairnDefinition),
       })),
       cursor: response.data.cursor,
     }
@@ -242,7 +252,7 @@ export class CairnAgent {
       encoding: mimeType,
     })
 
-    return response.data.blob as unknown as BlobRef
+    return toPlainJson(response.data.blob as unknown as BlobRef)
   }
 
   // --- Creating/Managing Cairns ---
@@ -286,7 +296,7 @@ export class CairnAgent {
     return {
       uri: response.data.uri,
       cid: response.data.cid,
-      value: record,
+      value: toPlainJson(record),
     }
   }
 
@@ -335,7 +345,7 @@ export class CairnAgent {
     return {
       uri: response.data.uri,
       cid: response.data.cid,
-      value: record,
+      value: toPlainJson(record),
     }
   }
 
@@ -426,7 +436,7 @@ export class CairnAgent {
       records: response.data.records.map((r) => ({
         uri: r.uri,
         cid: r.cid,
-        value: r.value as unknown as CairnVisit,
+        value: toPlainJson(r.value as unknown as CairnVisit),
       })),
       cursor: response.data.cursor,
     }
@@ -446,7 +456,7 @@ export class CairnAgent {
       records: response.data.records.map((r) => ({
         uri: r.uri,
         cid: r.cid,
-        value: r.value as unknown as CairnToken,
+        value: toPlainJson(r.value as unknown as CairnToken),
       })),
       cursor: response.data.cursor,
     }
@@ -507,7 +517,7 @@ export class CairnAgent {
       })
 
       for (const r of response.data.records) {
-        const value = r.value as unknown as CairnTokenDisplay
+        const value = toPlainJson(r.value as unknown as CairnTokenDisplay)
         if (!cairnUri || value.cairn === cairnUri) {
           results.push({
             uri: r.uri,
@@ -607,7 +617,7 @@ export class CairnAgent {
       return {
         uri: `at://${targetDid}/${LEXICONS.charm}/self`,
         cid: response.data.cid ?? '',
-        value: response.data.value as unknown as CairnCharm,
+        value: toPlainJson(response.data.value as unknown as CairnCharm),
       }
     } catch (error: unknown) {
       const err = error as { error?: string; message?: string }
@@ -632,7 +642,7 @@ export class CairnAgent {
       records: response.data.records.map((r) => ({
         uri: r.uri,
         cid: r.cid,
-        value: r.value as unknown as CairnHistory,
+        value: toPlainJson(r.value as unknown as CairnHistory),
       })),
       cursor: response.data.cursor,
     }

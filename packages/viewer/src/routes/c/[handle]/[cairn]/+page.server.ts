@@ -23,6 +23,7 @@ import {
 	resolveMockHandleToDid
 } from '$lib/server/mock-data';
 import { getMockCairnAgent } from '$lib/server/mock-agent';
+import { toPlainData } from '$lib/server/pojo';
 
 export interface ResolvedPrivateToken extends PrivateTokenRecord {
 	authorHandle: string;
@@ -223,7 +224,7 @@ export const load: PageServerLoad = async (event) => {
 	const hasVisited = Boolean(existingPublicVisit || existingPrivateVisit);
 	const initialVisitUri = existingPublicVisit?.uri ?? existingPrivateVisit?.uri ?? null;
 
-	return {
+	return toPlainData({
 		status: 'ok' as const,
 		origin: url.origin,
 		handle: decodedHandle,
@@ -243,5 +244,5 @@ export const load: PageServerLoad = async (event) => {
 		currentCharm,
 		currentPrivateCharm,
 		spacesSupported
-	};
+	});
 };

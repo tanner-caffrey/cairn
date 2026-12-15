@@ -11,6 +11,7 @@ import {
 	type CairnSummary
 } from '$lib/server/discovery';
 import { didToWordSeed, type TrailMarkerInput } from '$lib/trail';
+import { toPlainData } from '$lib/server/pojo';
 
 export const load: PageServerLoad = async (event) => {
 	const { locals } = event;
@@ -134,12 +135,12 @@ export const load: PageServerLoad = async (event) => {
 
 	const defaultSeed = didToWordSeed(userDid);
 
-	return {
+	return toPlainData({
 		authenticated: true as const,
 		ownMarkers,
 		visitedMarkers,
 		discoverableMarkers,
 		currentCharm,
 		defaultSeed
-	};
+	});
 };

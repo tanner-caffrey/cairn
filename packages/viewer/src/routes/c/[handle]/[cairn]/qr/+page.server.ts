@@ -9,6 +9,7 @@ import {
 	resolveMockHandleToDid
 } from '$lib/server/mock-data';
 import { getMockCairnAgent } from '$lib/server/mock-agent';
+import { toPlainData } from '$lib/server/pojo';
 
 async function loadCairn(
 	handle: string,
@@ -83,7 +84,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const shortUrl = `${origin}/c/${encodeURIComponent(shortCode)}`;
 	const permanentUrl = `${origin}/c/${encodeURIComponent(creatorDid)}/${encodeURIComponent(cairn.value.name)}`;
 
-	return {
+	return toPlainData({
 		handle: decodedHandle,
 		cairnName: decodedCairnName,
 		title: cairn.value.title,
@@ -91,5 +92,5 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		shortUrl,
 		permanentUrl,
 		isCreator
-	};
+	});
 };
