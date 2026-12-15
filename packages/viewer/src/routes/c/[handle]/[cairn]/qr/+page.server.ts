@@ -13,7 +13,8 @@ import { getMockCairnAgent } from '$lib/server/mock-agent';
 async function loadCairn(
 	handle: string,
 	cairnName: string,
-	runtimeEnv: App.Locals['runtimeEnv']
+	runtimeEnv: App.Locals['runtimeEnv'],
+	db?: App.Locals['db']
 ): Promise<CairnRecord | null> {
 	if (isMockMode(runtimeEnv) && resolveMockHandleToDid(handle)) {
 		const mockAgent = getMockCairnAgent();
@@ -28,7 +29,7 @@ async function loadCairn(
 		return null;
 	}
 
-	const agent = await getAgentForHandle(handle, runtimeEnv);
+	const agent = await getAgentForHandle(handle, runtimeEnv, db);
 	if (!agent) return null;
 
 	const cairnAgent = new CairnAgent({ agent });
@@ -43,7 +44,12 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const decodedHandle = decodeURIComponent(params.handle);
 	const decodedCairnName = decodeURIComponent(params.cairn);
 
-	const cairn = await loadCairn(decodedHandle, decodedCairnName, locals.runtimeEnv);
+	const cairn = await loadCairn(
+		decodedHandle,
+		decodedCairnName,
+		locals.runtimeEnv,
+		locals.db
+	);
 	if (!cairn) {
 		throw error(404, 'Cairn not found');
 	}

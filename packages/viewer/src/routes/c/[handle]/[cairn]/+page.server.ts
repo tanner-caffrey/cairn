@@ -6,7 +6,11 @@ import {
 	type CairnRecord,
 	type PrivateTokenRecord
 } from '@cairn-garden/sdk';
-import { getAuthenticatedAgent } from '$lib/server/session';
+import {
+	getAuthenticatedAgent,
+	getPublicCairnAgent,
+	isSpacesEnabled
+} from '$lib/server/session';
 import { getAgentForHandle, resolveDidToHandle } from '$lib/server/pds';
 import { isAdminDid } from '$lib/server/allowlist';
 import { isCairnBlocked } from '$lib/server/blocklist';
@@ -27,7 +31,8 @@ export interface ResolvedPrivateToken extends PrivateTokenRecord {
 async function loadCairn(
 	handle: string,
 	cairnName: string,
-	runtimeEnv: App.Locals['runtimeEnv']
+	runtimeEnv: App.Locals['runtimeEnv'],
+	db?: App.Locals['db']
 ): Promise<CairnRecord | null> {
 	if (isMockMode(runtimeEnv) && resolveMockHandleToDid(handle)) {
 		const mockAgent = getMockCairnAgent();
@@ -43,7 +48,7 @@ async function loadCairn(
 		return null;
 	}
 
-	const agent = await getAgentForHandle(handle, runtimeEnv);
+	const agent = await getAgentForHandle(handle, runtimeEnv, db);
 	if (!agent) return null;
 
 	const cairnAgent = new CairnAgent({ agent });
@@ -60,7 +65,11 @@ export const load: PageServerLoad = async (event) => {
 	const decodedCairnName = decodeURIComponent(params.cairn);
 
 	if (decodedHandle.startsWith('did:')) {
-		const resolvedHandle = await resolveDidToHandle(decodedHandle, locals.runtimeEnv);
+		const resolvedHandle = await resolveDidToHandle(
+			decodedHandle,
+			locals.runtimeEnv,
+			locals.db
+		);
 		if (resolvedHandle) {
 			throw redirect(
 				302,
@@ -69,7 +78,7 @@ export const load: PageServerLoad = async (event) => {
 		}
 	}
 
-	const cairn = await loadCairn(decodedHandle, decodedCairnName, locals.runtimeEnv);
+	const cairn = await loadCairn(decodedHandle, decodedCairnName, locals.runtimeEnv, locals.db);
 	if (!cairn) {
 		throw error(404, 'Cairn not found');
 	}
@@ -99,7 +108,23 @@ export const load: PageServerLoad = async (event) => {
 		};
 	}
 
-	const auth = locals.session ? await getAuthenticatedAgent(event) : null;
+	const spacesActive = isSpacesEnabled(locals.runtimeEnv);
+	const needsOAuthForSpaces =
+		spacesActive &&
+		(cairn.value.visibility === 'private' ||
+			Boolean(cairn.value.allowPrivateTokens) ||
+			isCreator ||
+			isMockMode(locals.runtimeEnv));
+	const auth = locals.session
+		? needsOAuthForSpaces
+			? await getAuthenticatedAgent(event)
+			: await getPublicCairnAgent(
+					locals.session.did,
+					locals.runtimeEnv,
+					locals.db,
+					locals.session.handle
+				)
+		: null;
 	const spacesSupported = auth?.spacesSupported ?? false;
 
 	// Check invite-only Circle cairn access

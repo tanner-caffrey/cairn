@@ -1,7 +1,16 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import type { CairnRecord, HistoryRecord, VisitRecord } from '@cairn-garden/sdk';
-import { getAuthenticatedAgent } from '$lib/server/session';
+import type {
+	CairnRecord,
+	HistoryRecord,
+	TokenDisplayRecord,
+	VisitRecord
+} from '@cairn-garden/sdk';
+import {
+	getAuthenticatedAgent,
+	getPublicCairnAgent,
+	isSpacesEnabled
+} from '$lib/server/session';
 import { resolveDidToHandle } from '$lib/server/pds';
 import {
 	getPendingTokenCount,
@@ -35,12 +44,15 @@ export const load: PageServerLoad = async (event) => {
 		throw redirect(303, '/login');
 	}
 
-	const auth = await getAuthenticatedAgent(event);
 	const did = locals.session.did;
+	// Use fast public PDS reads (zero OAuth/DPoP CPU overhead) unless Spaces are enabled.
+	const auth = isSpacesEnabled(locals.runtimeEnv)
+		? await getAuthenticatedAgent(event)
+		: await getPublicCairnAgent(did, locals.runtimeEnv, locals.db, locals.session.handle);
 	const userHandle =
 		locals.session.handle ||
 		auth?.handle ||
-		(await resolveDidToHandle(did, locals.runtimeEnv)) ||
+		(await resolveDidToHandle(did, locals.runtimeEnv, locals.db)) ||
 		null;
 	const userIdentifier = userHandle || did;
 	const spacesSupported = auth?.spacesSupported ?? false;
@@ -54,7 +66,9 @@ export const load: PageServerLoad = async (event) => {
 		cairnsRes,
 		publicVisitsRes,
 		privateVisits,
-		tokensRes
+		tokensRes,
+		allPublicDisplays,
+		allPrivateDisplays
 	] = await Promise.all([
 		cairnAgent ? cairnAgent.getCharm().catch(() => null) : Promise.resolve(null),
 		cairnAgent && spacesSupported
@@ -77,7 +91,13 @@ export const load: PageServerLoad = async (event) => {
 			: Promise.resolve([] as VisitRecord[]),
 		cairnAgent
 			? cairnAgent.getTokens({ limit: 20 }).catch(() => ({ records: [] }))
-			: Promise.resolve({ records: [] })
+			: Promise.resolve({ records: [] }),
+		cairnAgent
+			? cairnAgent.listTokenDisplays(did).catch(() => [] as TokenDisplayRecord[])
+			: Promise.resolve([] as TokenDisplayRecord[]),
+		cairnAgent && spacesSupported
+			? cairnAgent.listPrivateTokenDisplays().catch(() => [] as TokenDisplayRecord[])
+			: Promise.resolve([] as TokenDisplayRecord[])
 	]);
 
 	// Include all mock Circle cairns in mock mode so Circle visibility shows in Journal
@@ -187,7 +207,8 @@ export const load: PageServerLoad = async (event) => {
 					getPendingTokenCount(record.uri, did, moderationMode, {
 						env: locals.runtimeEnv,
 						db: locals.db,
-						creatorAgent: cairnAgent ?? undefined
+						publicDisplays: allPublicDisplays,
+						privateDisplays: allPrivateDisplays
 					}).catch(() => 0),
 					getPassiveViewCount(record.uri, locals.db).catch(() => 0)
 				]);

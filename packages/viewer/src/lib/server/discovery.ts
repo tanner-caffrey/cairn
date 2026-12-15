@@ -49,6 +49,8 @@ export interface CairnTokensResult {
 export interface GetCairnTokensOptions {
 	env?: RuntimeEnv | Partial<Env>;
 	db?: D1Database;
+	/** Optional pre-fetched public `garden.cairn.tokenDisplay` records to avoid N+1 PDS calls. */
+	publicDisplays?: TokenDisplayRecord[];
 	/** Optional pre-fetched private Space moderation decisions (from creator's Journal Space). */
 	privateDisplays?: TokenDisplayRecord[];
 	/** Optional authenticated creator agent to fetch private moderation decisions automatically. */
@@ -389,7 +391,7 @@ export async function resolveCairnSummary(
 	// 3. Fallback to direct PDS getRecord
 	if (!value) {
 		try {
-			const agent = await getAgentForHandle(parsed.repo, env);
+			const agent = await getAgentForHandle(parsed.repo, env, db);
 			if (agent) {
 				const cairnAgent = new CairnAgent({ agent });
 				const record = await cairnAgent.getCairnByUri(uri);
@@ -404,7 +406,7 @@ export async function resolveCairnSummary(
 
 	if (!value) return null;
 
-	const verifiedHandle = (await resolveDidToHandle(parsed.repo, env)) ?? parsed.repo;
+	const verifiedHandle = (await resolveDidToHandle(parsed.repo, env, db)) ?? parsed.repo;
 	const summary = toCairnSummary(uri, parsed.repo, verifiedHandle, value);
 
 	await store
@@ -489,8 +491,8 @@ export async function listDiscoverableCairns(
 	await mapWithConcurrency(cappedDids, 6, async (did) => {
 		try {
 			const [agent, verifiedHandle] = await Promise.all([
-				getAgentForHandle(did, env),
-				resolveDidToHandle(did, env)
+				getAgentForHandle(did, env, db),
+				resolveDidToHandle(did, env, db)
 			]);
 			if (!agent) return;
 			const cairnAgent = new CairnAgent({ agent });
@@ -625,16 +627,18 @@ export async function getCairnTokens(
 			await Promise.all([
 				store.listDiscoveryTokenUris(cairnUri).catch(() => [] as string[]),
 				fetchConstellationBacklinks(cairnUri, `${LEXICONS.token}:cairn`),
-				(async (): Promise<TokenDisplayRecord[]> => {
-					try {
-						const agent = await getAgentForHandle(creatorDid, env);
-						if (!agent) return [];
-						const cairnAgent = new CairnAgent({ agent });
-						return await cairnAgent.listTokenDisplays(creatorDid, cairnUri);
-					} catch {
-						return [];
-					}
-				})(),
+				options?.publicDisplays
+					? Promise.resolve(options.publicDisplays)
+					: (async (): Promise<TokenDisplayRecord[]> => {
+							try {
+								const agent = await getAgentForHandle(creatorDid, env, db);
+								if (!agent) return [];
+								const cairnAgent = new CairnAgent({ agent });
+								return await cairnAgent.listTokenDisplays(creatorDid, cairnUri);
+							} catch {
+								return [];
+							}
+						})(),
 				options?.privateDisplays
 					? Promise.resolve(options.privateDisplays)
 					: options?.creatorAgent
@@ -682,7 +686,7 @@ export async function getCairnTokens(
 	await mapWithConcurrency(uniqueAuthors, 10, async (did) => {
 		const handle = isMockMode(env)
 			? (resolveMockDidToHandle(did) ?? did)
-			: ((await resolveDidToHandle(did, env)) ?? did);
+			: ((await resolveDidToHandle(did, env, db)) ?? did);
 		authorHandles.set(did, handle);
 	});
 
@@ -773,12 +777,60 @@ export async function getPendingTokenCount(
 	options?: GetCairnTokensOptions
 ): Promise<number> {
 	if (moderationMode !== 'review') return 0;
-	const result = await getCairnTokens(
-		cairnUri,
-		creatorDid,
-		moderationMode,
-		null,
-		options
-	);
-	return result.pending.length;
+
+	const env = options?.env;
+	const db = options?.db;
+
+	if (isMockMode(env)) {
+		const result = await getCairnTokens(
+			cairnUri,
+			creatorDid,
+			moderationMode,
+			null,
+			options
+		);
+		return result.pending.length;
+	}
+
+	// Lightweight URI-only pending count: avoids Slingshot record fetches and
+	// per-author PLC/DoH handle resolutions during SSR (e.g. /journal).
+	const [indexedUris, backlinks, publicDisplays, privateDisplays] = await Promise.all([
+		getStore(db)
+			.listDiscoveryTokenUris(cairnUri)
+			.catch(() => [] as string[]),
+		fetchConstellationBacklinks(cairnUri, `${LEXICONS.token}:cairn`, 1),
+		options?.publicDisplays
+			? Promise.resolve(options.publicDisplays)
+			: (async (): Promise<TokenDisplayRecord[]> => {
+					try {
+						const agent = await getAgentForHandle(creatorDid, env, db);
+						if (!agent) return [];
+						const cairnAgent = new CairnAgent({ agent });
+						return await cairnAgent.listTokenDisplays(creatorDid, cairnUri);
+					} catch {
+						return [];
+					}
+				})(),
+		options?.privateDisplays
+			? Promise.resolve(options.privateDisplays)
+			: Promise.resolve([] as TokenDisplayRecord[])
+	]);
+
+	const tokenUris = new Set<string>([...indexedUris, ...backlinks.uris]);
+	if (tokenUris.size === 0) return 0;
+
+	const decided = new Set<string>();
+	for (const record of [...publicDisplays, ...privateDisplays]) {
+		if (record.value.cairn === cairnUri && record.value.token) {
+			decided.add(record.value.token);
+		}
+	}
+
+	let pendingCount = 0;
+	for (const uri of tokenUris) {
+		if (!decided.has(uri)) {
+			pendingCount += 1;
+		}
+	}
+	return pendingCount;
 }

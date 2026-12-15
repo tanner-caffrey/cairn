@@ -1,6 +1,10 @@
 import type { PageServerLoad } from './$types';
 import type { CairnRecord, CharmRecord, VisitRecord } from '@cairn-garden/sdk';
-import { getAuthenticatedAgent } from '$lib/server/session';
+import {
+	getAuthenticatedAgent,
+	getPublicCairnAgent,
+	isSpacesEnabled
+} from '$lib/server/session';
 import {
 	listDiscoverableCairns,
 	resolveCairnSummary,
@@ -18,7 +22,15 @@ export const load: PageServerLoad = async (event) => {
 		};
 	}
 
-	const auth = await getAuthenticatedAgent(event);
+	// Use fast public PDS reads (zero OAuth/DPoP CPU overhead) unless Spaces are enabled.
+	const auth = isSpacesEnabled(locals.runtimeEnv)
+		? await getAuthenticatedAgent(event)
+		: await getPublicCairnAgent(
+				session.did,
+				locals.runtimeEnv,
+				locals.db,
+				session.handle
+			);
 	const cairnAgent = auth?.cairnAgent ?? null;
 	const spacesSupported = auth?.spacesSupported ?? false;
 	const userDid = auth?.did ?? session.did;

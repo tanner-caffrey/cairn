@@ -185,6 +185,33 @@ function extractKid(jwk: string | Record<string, unknown>): string | undefined {
   return typeof jwk.kid === 'string' && jwk.kid.length > 0 ? jwk.kid : undefined
 }
 
+const importedKeyCache = new Map<string, Promise<JoseKey>>()
+
+function getCachedJoseKey(
+  privateKeyJwk: string | Record<string, unknown>,
+  kid: string
+): Promise<JoseKey> {
+  const serialized =
+    typeof privateKeyJwk === 'string' ? privateKeyJwk : JSON.stringify(privateKeyJwk)
+  const cacheKey = `${kid}:${serialized}`
+  let promise = importedKeyCache.get(cacheKey)
+  if (!promise) {
+    promise = JoseKey.fromImportable(
+      privateKeyJwk as Parameters<typeof JoseKey.fromImportable>[0],
+      kid
+    ).catch((err) => {
+      importedKeyCache.delete(cacheKey)
+      throw err
+    })
+    if (importedKeyCache.size >= 16) {
+      const oldest = importedKeyCache.keys().next().value
+      if (oldest !== undefined) importedKeyCache.delete(oldest)
+    }
+    importedKeyCache.set(cacheKey, promise)
+  }
+  return promise
+}
+
 export class CairnNodeOAuthClient {
   private clientPromise: Promise<NodeOAuthClient> | null = null
   private config: CairnNodeOAuthClientOptions
@@ -229,10 +256,7 @@ export class CairnNodeOAuthClient {
     let keyset: JoseKey[] | undefined
     if (hasPrivateKey && config.privateKeyJwk) {
       const kid = extractKid(config.privateKeyJwk) ?? 'cairn-key-1'
-      const key = await JoseKey.fromImportable(
-        config.privateKeyJwk as Parameters<typeof JoseKey.fromImportable>[0],
-        kid
-      )
+      const key = await getCachedJoseKey(config.privateKeyJwk, kid)
       keyset = [key]
       clientMetadata.token_endpoint_auth_signing_alg = 'ES256'
       if (config.jwksUri) {

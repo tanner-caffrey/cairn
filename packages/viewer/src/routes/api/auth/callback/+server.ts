@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getOAuthClient } from '$lib/server/oauth';
 import { setSessionCookie } from '$lib/server/session';
+import { resolveDidToHandle } from '$lib/server/pds';
 
 function extractSafeReturnTo(stateParam: string | null): string {
 	if (!stateParam) return '/journal';
@@ -33,7 +34,15 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 		const client = getOAuthClient(url.origin, locals.runtimeEnv, locals.db);
 		// Any ATProto account can sign in to visit cairns, leave tokens, and carry charms.
 		const session = await client.callback(url.searchParams);
-		await setSessionCookie(cookies, session.did, url.origin, locals.runtimeEnv);
+		const verifiedHandle =
+			(await resolveDidToHandle(session.did, locals.runtimeEnv, locals.db)) || undefined;
+		await setSessionCookie(
+			cookies,
+			session.did,
+			url.origin,
+			locals.runtimeEnv,
+			verifiedHandle
+		);
 		destination = extractSafeReturnTo(url.searchParams.get('state'));
 	} catch (error) {
 		const cause =

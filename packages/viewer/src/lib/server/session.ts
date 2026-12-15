@@ -1,5 +1,6 @@
+import type { D1Database } from '@cloudflare/workers-types';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
-import { Agent } from '@atproto/api';
+import { Agent, AtpAgent } from '@atproto/api';
 import {
 	CairnAgent,
 	supportsSpaces,
@@ -30,6 +31,16 @@ export interface AuthenticatedAgentResult {
 	isMock: boolean;
 }
 
+/**
+ * True when ATProto Spaces features should be probed/used on the server
+ * (mock mode or explicit `ENABLE_SPACES_SCOPE=true`). Keeps standard logins
+ * fast by avoiding OAuth restore + Space XRPC probes when Spaces scopes weren't requested.
+ */
+export function isSpacesEnabled(env?: RuntimeEnv | Partial<Env>): boolean {
+	const resolved = getRuntimeEnv(env);
+	return isMockMode(resolved) || resolved.ENABLE_SPACES_SCOPE === 'true';
+}
+
 function bytesToBase64Url(bytes: Uint8Array): string {
 	let binary = '';
 	for (let i = 0; i < bytes.length; i++) {
@@ -53,33 +64,55 @@ function base64UrlToBytes(input: string): Uint8Array | null {
 	}
 }
 
-async function getSigningKey(env?: RuntimeEnv | Partial<Env>): Promise<CryptoKey> {
+const signingKeyCache = new Map<string, Promise<CryptoKey>>();
+
+function getSigningKey(env?: RuntimeEnv | Partial<Env>): Promise<CryptoKey> {
 	const resolved = getRuntimeEnv(env);
 	const rawSecret =
 		resolved.SESSION_SECRET?.trim() ||
 		resolved.OAUTH_PRIVATE_KEY_JWK?.trim() ||
 		'cairn-dev-session-secret-change-in-production';
 
-	const keyBytes = new TextEncoder().encode(rawSecret);
-	return crypto.subtle.importKey(
-		'raw',
-		keyBytes,
-		{ name: 'HMAC', hash: 'SHA-256' },
-		false,
-		['sign', 'verify']
-	);
+	let cached = signingKeyCache.get(rawSecret);
+	if (!cached) {
+		const keyBytes = new TextEncoder().encode(rawSecret);
+		cached = crypto.subtle
+			.importKey(
+				'raw',
+				keyBytes,
+				{ name: 'HMAC', hash: 'SHA-256' },
+				false,
+				['sign', 'verify']
+			)
+			.catch((err) => {
+				signingKeyCache.delete(rawSecret);
+				throw err;
+			});
+		if (signingKeyCache.size >= 8) {
+			const oldest = signingKeyCache.keys().next().value;
+			if (oldest !== undefined) signingKeyCache.delete(oldest);
+		}
+		signingKeyCache.set(rawSecret, cached);
+	}
+	return cached;
 }
 
 /**
- * Sign a DID into an expiry-bounded HMAC-SHA256 cookie token using Web Crypto.
+ * Sign a DID (and optional verified handle) into an expiry-bounded HMAC-SHA256
+ * cookie token using Web Crypto.
  */
 export async function signSessionToken(
 	did: string,
 	env?: RuntimeEnv | Partial<Env>,
-	ttlSeconds = SESSION_TTL_SECONDS
+	ttlSeconds = SESSION_TTL_SECONDS,
+	handle?: string
 ): Promise<string> {
 	const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
-	const payload = JSON.stringify({ did, exp });
+	const payloadObj: { did: string; exp: number; handle?: string } = { did, exp };
+	if (handle) {
+		payloadObj.handle = handle;
+	}
+	const payload = JSON.stringify(payloadObj);
 	const payloadB64 = bytesToBase64Url(new TextEncoder().encode(payload));
 	const key = await getSigningKey(env);
 	const sigBuffer = await crypto.subtle.sign(
@@ -91,13 +124,19 @@ export async function signSessionToken(
 	return `${payloadB64}.${sigB64}`;
 }
 
+export interface VerifiedSessionPayload {
+	did: string;
+	handle?: string;
+}
+
 /**
- * Verify an HMAC-SHA256 signed session cookie token and return the DID if valid and unexpired.
+ * Verify an HMAC-SHA256 signed session cookie token and return `{ did, handle? }`
+ * if valid and unexpired.
  */
-export async function verifySessionToken(
+export async function verifySessionPayload(
 	token: string,
 	env?: RuntimeEnv | Partial<Env>
-): Promise<string | null> {
+): Promise<VerifiedSessionPayload | null> {
 	if (!token || !token.includes('.')) return null;
 	const parts = token.split('.');
 	if (parts.length !== 2) return null;
@@ -120,6 +159,7 @@ export async function verifySessionToken(
 
 		const parsed = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
 			did?: unknown;
+			handle?: unknown;
 			exp?: unknown;
 		};
 		if (typeof parsed.did !== 'string' || !parsed.did.startsWith('did:')) {
@@ -128,19 +168,34 @@ export async function verifySessionToken(
 		if (typeof parsed.exp !== 'number' || parsed.exp <= Math.floor(Date.now() / 1000)) {
 			return null;
 		}
-		return parsed.did;
+		return {
+			did: parsed.did,
+			handle: typeof parsed.handle === 'string' ? parsed.handle : undefined
+		};
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Verify an HMAC-SHA256 signed session cookie token and return the DID if valid and unexpired.
+ */
+export async function verifySessionToken(
+	token: string,
+	env?: RuntimeEnv | Partial<Env>
+): Promise<string | null> {
+	const verified = await verifySessionPayload(token, env);
+	return verified?.did ?? null;
 }
 
 export async function setSessionCookie(
 	cookies: Cookies,
 	did: string,
 	origin?: string,
-	env?: RuntimeEnv | Partial<Env>
+	env?: RuntimeEnv | Partial<Env>,
+	handle?: string
 ): Promise<void> {
-	const token = await signSessionToken(did, env);
+	const token = await signSessionToken(did, env, SESSION_TTL_SECONDS, handle);
 	const baseUrl = getBaseUrl(origin, env);
 	const secure = !isLoopbackBaseUrl(baseUrl) && baseUrl.startsWith('https://');
 
@@ -177,12 +232,14 @@ export function clearSessionCookies(cookies: Cookies): void {
 }
 
 /**
- * Resolve the current lightweight session info (DID + verified handle) from cookies.
+ * Resolve lightweight session info (DID + handle) purely from the HMAC-signed
+ * `cairn_session` cookie (NEVER calls `oauthClient.restore()` or `JoseKey`).
  */
 export async function getSession(
 	event: Pick<RequestEvent, 'cookies' | 'url' | 'platform' | 'locals'>
 ): Promise<SessionInfo | null> {
 	const env = event.locals?.runtimeEnv ?? getRuntimeEnv(event.platform?.env);
+	const db = event.locals?.db ?? event.platform?.env?.DB;
 
 	if (isMockMode(env)) {
 		return {
@@ -195,20 +252,68 @@ export async function getSession(
 	const rawToken = event.cookies.get(SESSION_COOKIE);
 	if (!rawToken) return null;
 
-	const did = await verifySessionToken(rawToken, env);
-	if (!did) return null;
+	const verified = await verifySessionPayload(rawToken, env);
+	if (!verified) return null;
 
-	const verifiedHandle = (await resolveDidToHandle(did, env)) ?? '';
+	// Use handle embedded in signed cookie to avoid redundant PLC/DoH lookups;
+	// fall back to D1/memory-cached bidirectional resolution for older cookies.
+	const handle = verified.handle || (await resolveDidToHandle(verified.did, env, db)) || '';
 	return {
-		did,
-		handle: verifiedHandle,
+		did: verified.did,
+		handle,
 		isMock: false
 	};
 }
 
 /**
- * Restore the authenticated CairnAgent (or MockCairnAgent in mock mode)
- * along with PDS endpoint and ATProto Spaces capability status.
+ * Fast read-only CairnAgent for public `com.atproto.repo.*` reads on a user's PDS.
+ * Performs ZERO OAuth session restoration, ZERO `JoseKey` imports, and ZERO DPoP
+ * JWT signing — keeping Cloudflare Workers SSR CPU time well under the 10ms Free Tier limit.
+ */
+export async function getPublicCairnAgent(
+	did: string,
+	env?: RuntimeEnv | Partial<Env>,
+	db?: D1Database,
+	knownHandle?: string
+): Promise<AuthenticatedAgentResult | null> {
+	const resolvedEnv = getRuntimeEnv(env);
+
+	if (isMockMode(resolvedEnv)) {
+		return {
+			cairnAgent: getMockCairnAgent(),
+			did: MOCK_USER.did,
+			handle: MOCK_USER.handle,
+			pdsUrl: 'https://mock.pds.test',
+			spacesSupported: true,
+			isMock: true
+		};
+	}
+
+	if (!did) return null;
+
+	const [pdsUrl, handle] = await Promise.all([
+		resolvePdsEndpoint(did, resolvedEnv, db),
+		knownHandle ? Promise.resolve(knownHandle) : resolveDidToHandle(did, resolvedEnv, db)
+	]);
+
+	if (!pdsUrl) return null;
+
+	const agent = new AtpAgent({ service: pdsUrl });
+	const cairnAgent = new CairnAgent({ agent, did });
+
+	return {
+		cairnAgent,
+		did,
+		handle: handle ?? '',
+		pdsUrl,
+		spacesSupported: false,
+		isMock: false
+	};
+}
+
+/**
+ * Restore the full OAuth-authenticated CairnAgent (or MockCairnAgent in mock mode)
+ * for mutations (`POST /api/cairns/*`, `POST /api/upload`) or private Spaces reads.
  */
 export async function getAuthenticatedAgent(
 	event: Pick<RequestEvent, 'cookies' | 'url' | 'platform' | 'locals'>
@@ -230,8 +335,9 @@ export async function getAuthenticatedAgent(
 	const rawToken = event.cookies.get(SESSION_COOKIE);
 	if (!rawToken) return null;
 
-	const did = await verifySessionToken(rawToken, env);
-	if (!did) return null;
+	const verified = await verifySessionPayload(rawToken, env);
+	if (!verified) return null;
+	const did = verified.did;
 
 	try {
 		const oauthClient = getOAuthClient(event.url.origin, env, db);
@@ -245,11 +351,14 @@ export async function getAuthenticatedAgent(
 		});
 
 		const [verifiedHandle, pdsUrl] = await Promise.all([
-			resolveDidToHandle(did, env),
-			resolvePdsEndpoint(did, env)
+			verified.handle
+				? Promise.resolve(verified.handle)
+				: resolveDidToHandle(did, env, db),
+			resolvePdsEndpoint(did, env, db)
 		]);
 
-		const spacesSupported = pdsUrl ? await supportsSpaces(pdsUrl) : false;
+		const spacesSupported =
+			isSpacesEnabled(env) && pdsUrl ? await supportsSpaces(pdsUrl) : false;
 
 		return {
 			cairnAgent,

@@ -133,6 +133,11 @@ export interface SpaceAccountAgent {
 export interface CairnAgentOptions {
   agent: Agent | AtpAgent
   /**
+   * Optional explicit DID for read-only public PDS agents (avoids OAuth/DPoP
+   * overhead when reading public `com.atproto.repo.*` records).
+   */
+  did?: string
+  /**
    * Optional authenticated lex-client AccountAgent (e.g. OAuthSession) for ATProto Spaces.
    * When omitted, CairnAgent attempts to extract it from `agent.sessionManager` automatically.
    */

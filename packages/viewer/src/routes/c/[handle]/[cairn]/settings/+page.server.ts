@@ -6,7 +6,7 @@ import {
 	type CairnRecord,
 	type CircleMember
 } from '@cairn-garden/sdk';
-import { getAuthenticatedAgent } from '$lib/server/session';
+import { getAuthenticatedAgent, isSpacesEnabled } from '$lib/server/session';
 import { getAgentForHandle, resolveDidToHandle } from '$lib/server/pds';
 import { getBlobRefProxyUrl } from '$lib/blob';
 import {
@@ -20,7 +20,8 @@ import { getMockCairnAgent } from '$lib/server/mock-agent';
 async function loadCairn(
 	handle: string,
 	cairnName: string,
-	runtimeEnv: App.Locals['runtimeEnv']
+	runtimeEnv: App.Locals['runtimeEnv'],
+	db?: App.Locals['db']
 ): Promise<CairnRecord | null> {
 	if (isMockMode(runtimeEnv) && resolveMockHandleToDid(handle)) {
 		const mockAgent = getMockCairnAgent();
@@ -35,7 +36,7 @@ async function loadCairn(
 		return null;
 	}
 
-	const agent = await getAgentForHandle(handle, runtimeEnv);
+	const agent = await getAgentForHandle(handle, runtimeEnv, db);
 	if (!agent) return null;
 
 	const cairnAgent = new CairnAgent({ agent });
@@ -55,10 +56,12 @@ export const load: PageServerLoad = async (event) => {
 	const decodedHandle = decodeURIComponent(params.handle);
 	const decodedCairnName = decodeURIComponent(params.cairn);
 
-	const [cairn, auth] = await Promise.all([
-		loadCairn(decodedHandle, decodedCairnName, locals.runtimeEnv),
-		getAuthenticatedAgent(event)
-	]);
+	const cairn = await loadCairn(
+		decodedHandle,
+		decodedCairnName,
+		locals.runtimeEnv,
+		locals.db
+	);
 
 	if (!cairn) {
 		throw error(404, 'Cairn not found');
@@ -74,15 +77,22 @@ export const load: PageServerLoad = async (event) => {
 				: cairn.uri.split('/')[2]) || '';
 	}
 
-	if (!auth || auth.did !== creatorDid) {
+	if (locals.session.did !== creatorDid) {
 		throw error(403, 'Only the cairn keeper can edit settings');
 	}
+
+	const spacesActive = isSpacesEnabled(locals.runtimeEnv);
+	const needsAuthForCircle =
+		spacesActive && cairn.value.visibility === 'private' && Boolean(cairn.value.spaceUri);
+	const auth = needsAuthForCircle ? await getAuthenticatedAgent(event) : null;
+	const spacesSupported = auth?.spacesSupported ?? false;
 
 	let circleMembers: Array<CircleMember & { handle?: string }> = [];
 	if (
 		cairn.value.visibility === 'private' &&
 		cairn.value.spaceUri &&
-		auth.spacesSupported
+		auth &&
+		spacesSupported
 	) {
 		try {
 			const rawMembers = await auth.cairnAgent.listCircleMembers(cairn.value.spaceUri);
@@ -91,7 +101,7 @@ export const load: PageServerLoad = async (event) => {
 					...m,
 					handle: isMockMode(locals.runtimeEnv)
 						? (resolveMockDidToHandle(m.did) ?? m.did)
-						: ((await resolveDidToHandle(m.did, locals.runtimeEnv)) ?? m.did)
+						: ((await resolveDidToHandle(m.did, locals.runtimeEnv, locals.db)) ?? m.did)
 				}))
 			);
 		} catch {
@@ -108,7 +118,7 @@ export const load: PageServerLoad = async (event) => {
 		cairnName: decodedCairnName,
 		cairn,
 		creatorDid,
-		spacesSupported: auth.spacesSupported,
+		spacesSupported,
 		circleMembers,
 		existingImageUrl
 	};

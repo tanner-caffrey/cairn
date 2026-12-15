@@ -1,8 +1,11 @@
+import type { D1Database } from '@cloudflare/workers-types';
 import { AtpAgent } from '@atproto/api';
 import { isMockMode, resolveMockDidToHandle, resolveMockHandleToDid } from './mock-data';
 import type { RuntimeEnv } from './env';
+import { getStore } from './store';
 
-const POSITIVE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const POSITIVE_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const POSITIVE_D1_TTL_SECONDS = 15 * 60; // 15 minutes
 const NEGATIVE_CACHE_TTL_MS = 60 * 1000; // 1 minute
 const MAX_CACHE_ENTRIES = 1000;
 const FETCH_TIMEOUT_MS = 4000;
@@ -56,14 +59,29 @@ const DID_PLC_RE = /^did:plc:[a-z2-7]{24}$/;
 const DID_WEB_RE = /^did:web:[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
 /**
- * Resolve a DID document directly via PLC directory or `did:web` HTTPS fetch.
- * Pure `fetch` implementation so it runs natively on Cloudflare Workers without Node DNS sockets.
+ * Resolve a DID document directly via PLC directory or `did:web` HTTPS fetch,
+ * with in-memory + D1 `kv_store` (15-min TTL) caching.
  */
-export async function resolveDidDocument(did: string): Promise<DidDocument | null> {
+export async function resolveDidDocument(
+	did: string,
+	db?: D1Database
+): Promise<DidDocument | null> {
 	if (!did) return null;
 
 	const cached = getCached(didDocCache, did);
 	if (cached !== undefined) return cached;
+
+	if (db) {
+		try {
+			const stored = await getStore(db).kvGet<DidDocument>(`pds:diddoc:${did}`);
+			if (stored && stored.id === did) {
+				setBoundedCache(didDocCache, did, stored, POSITIVE_CACHE_TTL_MS);
+				return stored;
+			}
+		} catch {
+			// continue to network fetch
+		}
+	}
 
 	let docUrl: string;
 	if (DID_PLC_RE.test(did)) {
@@ -90,6 +108,11 @@ export async function resolveDidDocument(did: string): Promise<DidDocument | nul
 			return null;
 		}
 		setBoundedCache(didDocCache, did, doc, POSITIVE_CACHE_TTL_MS);
+		if (db) {
+			await getStore(db)
+				.kvSet(`pds:diddoc:${did}`, doc, POSITIVE_D1_TTL_SECONDS)
+				.catch(() => {});
+		}
 		return doc;
 	} catch {
 		return null;
@@ -98,12 +121,12 @@ export async function resolveDidDocument(did: string): Promise<DidDocument | nul
 
 /**
  * Resolve an ATProto handle to its DID using DNS-over-HTTPS (Cloudflare DoH)
- * and HTTP `.well-known/atproto-did`, with Slingshot/bsky public API fallback.
- * Works natively on Cloudflare Workers without Node DNS sockets.
+ * and HTTP `.well-known/atproto-did`, with public XRPC fallback and D1 caching.
  */
 export async function resolveHandleToDid(
 	handleOrDid: string,
-	env?: RuntimeEnv | Partial<Env>
+	env?: RuntimeEnv | Partial<Env>,
+	db?: D1Database
 ): Promise<string | null> {
 	if (!handleOrDid) return null;
 	if (handleOrDid.startsWith('did:')) return handleOrDid;
@@ -119,6 +142,28 @@ export async function resolveHandleToDid(
 	const cached = getCached(handleToDidCache, handle);
 	if (cached !== undefined) return cached;
 
+	if (db) {
+		try {
+			const stored = await getStore(db).kvGet<string>(`pds:h2d:${handle}`);
+			if (typeof stored === 'string' && stored.startsWith('did:')) {
+				setBoundedCache(handleToDidCache, handle, stored, POSITIVE_CACHE_TTL_MS);
+				return stored;
+			}
+		} catch {
+			// continue to network lookup
+		}
+	}
+
+	const persistPositive = async (did: string): Promise<string> => {
+		setBoundedCache(handleToDidCache, handle, did, POSITIVE_CACHE_TTL_MS);
+		if (db) {
+			await getStore(db)
+				.kvSet(`pds:h2d:${handle}`, did, POSITIVE_D1_TTL_SECONDS)
+				.catch(() => {});
+		}
+		return did;
+	};
+
 	// 1. Try DNS TXT `_atproto.<handle>` via Cloudflare DNS-over-HTTPS
 	try {
 		const dohUrl = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(`_atproto.${handle}`)}&type=TXT`;
@@ -133,8 +178,7 @@ export async function resolveHandleToDid(
 				if (raw.startsWith('did=')) {
 					const did = raw.slice('did='.length).trim();
 					if (did.startsWith('did:')) {
-						setBoundedCache(handleToDidCache, handle, did, POSITIVE_CACHE_TTL_MS);
-						return did;
+						return persistPositive(did);
 					}
 				}
 			}
@@ -152,8 +196,7 @@ export async function resolveHandleToDid(
 		if (wellKnownRes.ok) {
 			const text = (await wellKnownRes.text()).trim();
 			if (text.startsWith('did:')) {
-				setBoundedCache(handleToDidCache, handle, text, POSITIVE_CACHE_TTL_MS);
-				return text;
+				return persistPositive(text);
 			}
 		}
 	} catch {
@@ -172,8 +215,7 @@ export async function resolveHandleToDid(
 		if (apiRes.ok) {
 			const data = (await apiRes.json()) as { did?: string };
 			if (typeof data.did === 'string' && data.did.startsWith('did:')) {
-				setBoundedCache(handleToDidCache, handle, data.did, POSITIVE_CACHE_TTL_MS);
-				return data.did;
+				return persistPositive(data.did);
 			}
 		}
 	} catch {
@@ -185,13 +227,13 @@ export async function resolveHandleToDid(
 }
 
 /**
- * Resolve a DID to its ATProto handle with bidirectional verification.
- * Reads `alsoKnownAs` from the DID document and verifies that resolving the
- * claimed handle points back to the exact same DID. Returns `null` if unverified.
+ * Resolve a DID to its ATProto handle with bidirectional verification,
+ * backed by in-memory + D1 `kv_store` (15-min TTL) caching.
  */
 export async function resolveDidToHandle(
 	did: string,
-	env?: RuntimeEnv | Partial<Env>
+	env?: RuntimeEnv | Partial<Env>,
+	db?: D1Database
 ): Promise<string | null> {
 	if (!did) return null;
 
@@ -203,8 +245,20 @@ export async function resolveDidToHandle(
 	const cached = getCached(didToHandleCache, did);
 	if (cached !== undefined) return cached;
 
+	if (db) {
+		try {
+			const stored = await getStore(db).kvGet<string>(`pds:d2h:${did}`);
+			if (typeof stored === 'string' && stored.length > 0) {
+				setBoundedCache(didToHandleCache, did, stored, POSITIVE_CACHE_TTL_MS);
+				return stored;
+			}
+		} catch {
+			// continue to DID document lookup
+		}
+	}
+
 	try {
-		const didDoc = await resolveDidDocument(did);
+		const didDoc = await resolveDidDocument(did, db);
 		if (!didDoc?.alsoKnownAs?.length) {
 			setBoundedCache(didToHandleCache, did, null, NEGATIVE_CACHE_TTL_MS);
 			return null;
@@ -215,9 +269,14 @@ export async function resolveDidToHandle(
 			const claimedHandle = uri.slice('at://'.length).trim().toLowerCase();
 			if (!claimedHandle) continue;
 
-			const resolvedDid = await resolveHandleToDid(claimedHandle, env);
+			const resolvedDid = await resolveHandleToDid(claimedHandle, env, db);
 			if (resolvedDid === did) {
 				setBoundedCache(didToHandleCache, did, claimedHandle, POSITIVE_CACHE_TTL_MS);
+				if (db) {
+					await getStore(db)
+						.kvSet(`pds:d2h:${did}`, claimedHandle, POSITIVE_D1_TTL_SECONDS)
+						.catch(() => {});
+				}
 				return claimedHandle;
 			}
 		}
@@ -231,19 +290,21 @@ export async function resolveDidToHandle(
 }
 
 /**
- * Resolve the HTTPS PDS service endpoint URL for a DID or handle.
+ * Resolve the HTTPS PDS service endpoint URL for a DID or handle,
+ * backed by in-memory + D1 DID document caching.
  */
 export async function resolvePdsEndpoint(
 	handleOrDid: string,
-	env?: RuntimeEnv | Partial<Env>
+	env?: RuntimeEnv | Partial<Env>,
+	db?: D1Database
 ): Promise<string | null> {
 	try {
 		const did = handleOrDid.startsWith('did:')
 			? handleOrDid
-			: await resolveHandleToDid(handleOrDid, env);
+			: await resolveHandleToDid(handleOrDid, env, db);
 		if (!did) return null;
 
-		const didDoc = await resolveDidDocument(did);
+		const didDoc = await resolveDidDocument(did, db);
 		if (!didDoc?.service) return null;
 
 		const pdsService = didDoc.service.find(
@@ -272,9 +333,10 @@ export const resolvePds = resolvePdsEndpoint;
 
 export async function getAgentForHandle(
 	handleOrDid: string,
-	env?: RuntimeEnv | Partial<Env>
+	env?: RuntimeEnv | Partial<Env>,
+	db?: D1Database
 ): Promise<AtpAgent | null> {
-	const pdsUrl = await resolvePdsEndpoint(handleOrDid, env);
+	const pdsUrl = await resolvePdsEndpoint(handleOrDid, env, db);
 	if (!pdsUrl) return null;
 	return new AtpAgent({ service: pdsUrl });
 }

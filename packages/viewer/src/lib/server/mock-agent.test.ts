@@ -1,7 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MockCairnAgent, resetMockCairnAgent } from './mock-agent';
 import { isMockMode, MOCK_CAIRNS, MOCK_USER } from './mock-data';
-import { signSessionToken, verifySessionToken } from './session';
+import {
+	isSpacesEnabled,
+	signSessionToken,
+	verifySessionPayload,
+	verifySessionToken
+} from './session';
 import { getBaseUrl, getOAuthClientMetadata, isLoopbackBaseUrl } from './oauth';
 import { CAIRN_FULL_OAUTH_SCOPE, CAIRN_OAUTH_SCOPE } from '@cairn-garden/oauth/node';
 
@@ -137,12 +142,20 @@ describe('mock-mode, session HMAC, and dynamic OAuth metadata', () => {
 		expect(isMockMode({ NODE_ENV: 'production' })).toBe(false);
 	});
 
-	it('signs and verifies Web Crypto HMAC session tokens', async () => {
+	it('signs and verifies Web Crypto HMAC session tokens (with embedded handle) and Spaces gating', async () => {
 		const env = { SESSION_SECRET: 'super-secret-test-key' };
-		const token = await signSessionToken('did:plc:alice123', env);
+		const token = await signSessionToken('did:plc:alice123', env, 3600, 'alice.bsky.social');
 		expect(await verifySessionToken(token, env)).toBe('did:plc:alice123');
+		expect(await verifySessionPayload(token, env)).toEqual({
+			did: 'did:plc:alice123',
+			handle: 'alice.bsky.social'
+		});
 		expect(await verifySessionToken(token + 'tampered', env)).toBeNull();
 		expect(await verifySessionToken(token, { SESSION_SECRET: 'wrong-key' })).toBeNull();
+
+		expect(isSpacesEnabled({ NODE_ENV: 'production' })).toBe(false);
+		expect(isSpacesEnabled({ NODE_ENV: 'production', ENABLE_SPACES_SCOPE: 'true' })).toBe(true);
+		expect(isSpacesEnabled({ MOCK_MODE: 'true' })).toBe(true);
 	});
 
 	it('builds dynamic OAuth metadata for custom domains, workers.dev, and loopback', () => {

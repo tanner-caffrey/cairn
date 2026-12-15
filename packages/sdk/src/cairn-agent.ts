@@ -98,18 +98,21 @@ export function parseAtUri(uri: string): ParsedAtUri {
 
 export class CairnAgent {
   private agent: Agent | AtpAgent
+  private explicitDid?: string
   private explicitSpaceAgent?: SpaceAccountAgent
   private spaceOptions?: SpaceClient.Options
   private spacesClient: CairnSpacesClient | null = null
 
   constructor(options: CairnAgentOptions) {
     this.agent = options.agent
+    this.explicitDid = options.did
     this.explicitSpaceAgent = options.spaceAgent
     this.spaceOptions = options.spaceOptions
   }
 
   get did(): string | undefined {
     return (
+      this.explicitDid ??
       this.agent.did ??
       ('session' in this.agent ? this.agent.session?.did : undefined) ??
       this.explicitSpaceAgent?.did
@@ -410,9 +413,9 @@ export class CairnAgent {
   // --- Reading Visitor Data ---
 
   async getVisits(
-    options?: { limit?: number; cursor?: string }
+    options?: { limit?: number; cursor?: string; did?: string }
   ): Promise<ListRecordsResponse<VisitRecord>> {
-    const did = this.assertLoggedIn()
+    const did = options?.did ?? this.assertLoggedIn()
     const response = await this.agent.com.atproto.repo.listRecords({
       repo: did,
       collection: LEXICONS.visit,
@@ -430,9 +433,9 @@ export class CairnAgent {
   }
 
   async getTokens(
-    options?: { limit?: number; cursor?: string }
+    options?: { limit?: number; cursor?: string; did?: string }
   ): Promise<ListRecordsResponse<TokenRecord>> {
-    const did = this.assertLoggedIn()
+    const did = options?.did ?? this.assertLoggedIn()
     const response = await this.agent.com.atproto.repo.listRecords({
       repo: did,
       collection: LEXICONS.token,
@@ -593,16 +596,16 @@ export class CairnAgent {
     })
   }
 
-  async getCharm(): Promise<CharmRecord | null> {
-    const did = this.assertLoggedIn()
+  async getCharm(did?: string): Promise<CharmRecord | null> {
+    const targetDid = did ?? this.assertLoggedIn()
     try {
       const response = await this.agent.com.atproto.repo.getRecord({
-        repo: did,
+        repo: targetDid,
         collection: LEXICONS.charm,
         rkey: 'self',
       })
       return {
-        uri: `at://${did}/${LEXICONS.charm}/self`,
+        uri: `at://${targetDid}/${LEXICONS.charm}/self`,
         cid: response.data.cid ?? '',
         value: response.data.value as unknown as CairnCharm,
       }
@@ -616,9 +619,9 @@ export class CairnAgent {
   }
 
   async getCharmHistory(
-    options?: { limit?: number; cursor?: string }
+    options?: { limit?: number; cursor?: string; did?: string }
   ): Promise<ListRecordsResponse<HistoryRecord>> {
-    const did = this.assertLoggedIn()
+    const did = options?.did ?? this.assertLoggedIn()
     const response = await this.agent.com.atproto.repo.listRecords({
       repo: did,
       collection: LEXICONS.history,
