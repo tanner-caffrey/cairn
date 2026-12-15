@@ -7,19 +7,34 @@ export default function OfflinePage() {
       <NavBar />
 
       <main className="page-content">
-        <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
-          <h2 style={{ marginBottom: "var(--space-4)" }}>OFFLINE</h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-            <p>You appear to be offline.</p>
-            <p style={{ color: "var(--color-muted)" }}>
-              Some cached cairns may still be viewable. Try visiting a cairn you&apos;ve
-              recently viewed, or reconnect to continue.
+        <div style={{ marginTop: "var(--space-8)" }}>
+          <section
+            style={{
+              padding: "var(--space-6)",
+              background: "var(--color-bg-subtle)",
+              border: "1px solid var(--color-bg-deep)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--space-4)",
+            }}
+          >
+            <span className="meta">OFFLINE</span>
+            <h2>You appear to be offline</h2>
+            <p style={{ margin: 0, color: "var(--color-text-muted)" }}>
+              Some cached cairns may still be viewable. Try opening a cairn you&apos;ve
+              recently visited, or reconnect to continue.
             </p>
-            <Link href="/" style={{ fontSize: "var(--font-size-sm)" }}>
-              Return home
+            <Link
+              href="/"
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "var(--text-sm)",
+              }}
+            >
+              Return to the Trail
             </Link>
-          </div>
-        </section>
+          </section>
+        </div>
       </main>
     </div>
   );

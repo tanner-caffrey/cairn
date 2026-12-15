@@ -5,14 +5,14 @@
   "scripts": {
     "predev": "docker compose -f ../../docker-compose.yml up -d",
     "dev": "next dev",
-    "build": "npm run build --prefix ../sdk && npm run build --prefix ../oauth && next build",
+    "build": "npm run build --prefix ../types && npm run build --prefix ../sdk && npm run build --prefix ../oauth && next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
     "@atproto-labs/fetch-node": "0.2.0",
-    "@atproto/api": "^0.15.0",
-    "@atproto/identity": "^0.4.10",
+    "@atproto/api": "^0.34.0",
+    "@atproto/identity": "^0.5.31",
     "@cairn-garden/oauth": "*",
     "@cairn-garden/sdk": "*",
     "@cairn-garden/types": "*",

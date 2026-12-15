@@ -4,15 +4,17 @@ import { getOAuthClient } from "@/lib/oauth";
 export async function POST(request: NextRequest) {
   try {
     const { handle } = await request.json();
+    const normalizedHandle =
+      typeof handle === "string" ? handle.trim().replace(/^@/, "") : "";
 
-    if (!handle || typeof handle !== "string") {
+    if (!normalizedHandle) {
       return NextResponse.json(
         { error: "Handle is required" },
         { status: 400 }
       );
     }
 
-    const url = await getOAuthClient().authorize(handle);
+    const url = await getOAuthClient().authorize(normalizedHandle);
 
     return NextResponse.json({ url });
   } catch (error) {

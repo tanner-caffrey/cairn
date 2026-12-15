@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { CairnAgent, parseAtUri, type CairnRecord } from "@cairn-garden/sdk";
 import { getCairnAgent, getSession } from "@/lib/session";
-import { CairnAgent } from "@cairn-garden/sdk";
 import { getAgentForHandle } from "@/lib/pds";
+import { isMockMode } from "@/lib/mock-data";
+import { indexVisit } from "@/lib/discovery";
 
 export async function POST(request: NextRequest) {
   const [cairnAgent, session] = await Promise.all([
@@ -17,41 +19,65 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { cairnUri } = await request.json();
+    const body = await request.json();
+    const { cairnUri, acceptCharm } = body as {
+      cairnUri?: string;
+      acceptCharm?: boolean;
+    };
 
-    if (!cairnUri) {
+    if (!cairnUri || typeof cairnUri !== "string") {
       return NextResponse.json(
         { error: "Cairn URI is required" },
         { status: 400 }
       );
     }
 
+    let creatorDid: string;
+    try {
+      creatorDid = parseAtUri(cairnUri).repo;
+    } catch {
+      return NextResponse.json({ error: "Invalid cairn URI" }, { status: 400 });
+    }
+
     const visit = await cairnAgent.visit(cairnUri);
 
-    // Check if the cairn has a blessing triggered on visit
-    const creatorDid = cairnUri.split("/")[2];
-    try {
-      const creatorAgent = await getAgentForHandle(creatorDid);
-      if (creatorAgent) {
-        const creatorCairnAgent = new CairnAgent({ agent: creatorAgent });
-        const cairn = await creatorCairnAgent.getCairnByUri(cairnUri);
-        if (
-          cairn?.value.blessingConfig?.enabled &&
-          (cairn.value.blessingConfig.trigger === "on-visit" ||
-            cairn.value.blessingConfig.trigger === "on-either")
-        ) {
-          await cairnAgent.acceptBlessing(
-            cairnUri,
-            visit.uri,
-            {
-              text: cairn.value.blessingConfig.text,
-              symbol: cairn.value.blessingConfig.symbol,
-            }
-          );
+    await indexVisit(cairnUri, visit.uri).catch((err) => {
+      console.error("Failed to index visit:", err);
+    });
+
+    // Check if the cairn grants a charm on visit
+    let charmGranted: { text?: string; symbol?: string } | undefined;
+    if (acceptCharm !== false) {
+      try {
+        let cairn: CairnRecord | null = null;
+        if (isMockMode() || "isMock" in session) {
+          cairn = await cairnAgent.getCairnByUri(cairnUri);
+        } else {
+          const creatorAgent = await getAgentForHandle(creatorDid);
+          if (creatorAgent) {
+            const creatorCairnAgent = new CairnAgent({ agent: creatorAgent });
+            cairn = await creatorCairnAgent.getCairnByUri(cairnUri);
+          }
         }
+
+        const charmConfig = cairn?.value.charmConfig;
+        if (
+          charmConfig?.enabled &&
+          (charmConfig.trigger === "on-visit" ||
+            charmConfig.trigger === "on-either")
+        ) {
+          await cairnAgent.acceptCharm(cairnUri, visit.uri, {
+            text: charmConfig.text,
+            symbol: charmConfig.symbol,
+          });
+          charmGranted = {
+            text: charmConfig.text,
+            symbol: charmConfig.symbol,
+          };
+        }
+      } catch (e) {
+        console.error("Failed to check charm on visit:", e);
       }
-    } catch (e) {
-      console.error("Failed to check blessing on visit:", e);
     }
 
     return NextResponse.json({
@@ -61,6 +87,7 @@ export async function POST(request: NextRequest) {
         cid: visit.cid,
         ...visit.value,
       },
+      ...(charmGranted ? { charmGranted } : {}),
     });
   } catch (error) {
     console.error("Visit error:", error);

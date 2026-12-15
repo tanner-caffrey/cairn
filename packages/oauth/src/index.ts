@@ -20,8 +20,8 @@
  *   import { createNodeOAuthClient, createMemoryStore } from '@cairn-garden/oauth/node'
  *
  *   const oauth = createNodeOAuthClient({
- *     clientId: 'https://cairn.garden/client-metadata.json',
- *     redirectUri: 'https://cairn.garden/callback',
+ *     clientId: 'https://cairn.garden/oauth-client-metadata.json',
+ *     redirectUri: 'https://cairn.garden/api/auth/callback',
  *     sessionStore: createMemoryStore(),
  *     stateStore: createMemoryStore(),
  *   })
@@ -33,6 +33,7 @@
  *   const session = await oauth.callback(params)
  */
 
+export { CAIRN_OAUTH_SCOPE } from './types.js'
 export type {
   CairnOAuthClientConfig,
   CairnOAuthSession,

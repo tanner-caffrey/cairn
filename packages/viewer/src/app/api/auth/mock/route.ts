@@ -4,7 +4,10 @@ import { isMockMode } from "@/lib/mock-data";
 
 export async function POST() {
   if (!isMockMode()) {
-    return NextResponse.json({ error: "Mock mode not available" }, { status: 403 });
+    return NextResponse.json(
+      { error: "Mock mode not available" },
+      { status: 403 }
+    );
   }
 
   const cookieStore = await cookies();
@@ -13,6 +16,7 @@ export async function POST() {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 7, // 1 week
+    path: "/",
   });
 
   return NextResponse.json({ success: true });

@@ -1,18 +1,77 @@
 import { IdResolver } from "@atproto/identity";
 import { AtpAgent } from "@atproto/api";
+import { isMockMode, resolveMockDidToHandle } from "./mock-data";
 
 const resolver = new IdResolver();
 
+const POSITIVE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const NEGATIVE_CACHE_TTL_MS = 60 * 1000; // 1 minute
+const MAX_CACHE_ENTRIES = 1000;
+
+interface HandleCacheEntry {
+  handle: string | null;
+  expiresAt: number;
+}
+
+const didToHandleCache = new Map<string, HandleCacheEntry>();
+
+function setHandleCache(did: string, handle: string | null, ttlMs: number): void {
+  if (didToHandleCache.size >= MAX_CACHE_ENTRIES && !didToHandleCache.has(did)) {
+    const oldestKey = didToHandleCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      didToHandleCache.delete(oldestKey);
+    }
+  }
+  didToHandleCache.set(did, {
+    handle,
+    expiresAt: Date.now() + ttlMs,
+  });
+}
+
+/**
+ * Resolve a DID to its ATProto handle with bidirectional verification.
+ * Reads `alsoKnownAs` from the DID document and verifies that resolving the
+ * claimed handle points back to the exact same DID. Returns `null` if unverified.
+ */
 export async function resolveDidToHandle(did: string): Promise<string | null> {
+  if (!did) return null;
+
+  if (isMockMode()) {
+    const mockHandle = resolveMockDidToHandle(did);
+    if (mockHandle) return mockHandle;
+  }
+
+  const now = Date.now();
+  const cached = didToHandleCache.get(did);
+  if (cached && cached.expiresAt > now) {
+    return cached.handle;
+  }
+
   try {
     const didDoc = await resolver.did.resolve(did);
-    if (!didDoc) return null;
+    if (!didDoc?.alsoKnownAs?.length) {
+      setHandleCache(did, null, NEGATIVE_CACHE_TTL_MS);
+      return null;
+    }
 
-    // The handle is in alsoKnownAs as at://handle
-    const handleUri = didDoc.alsoKnownAs?.find((uri) => uri.startsWith("at://"));
-    if (!handleUri) return null;
+    for (const uri of didDoc.alsoKnownAs) {
+      if (!uri.startsWith("at://")) continue;
+      const claimedHandle = uri.slice("at://".length).trim().toLowerCase();
+      if (!claimedHandle) continue;
 
-    return handleUri.replace("at://", "");
+      try {
+        const resolvedDid = await resolver.handle.resolve(claimedHandle);
+        if (resolvedDid === did) {
+          setHandleCache(did, claimedHandle, POSITIVE_CACHE_TTL_MS);
+          return claimedHandle;
+        }
+      } catch {
+        // Continue checking any other at:// aliases in alsoKnownAs
+      }
+    }
+
+    setHandleCache(did, null, NEGATIVE_CACHE_TTL_MS);
+    return null;
   } catch (error) {
     console.error("Failed to resolve DID to handle:", error);
     return null;

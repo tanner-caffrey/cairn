@@ -7,19 +7,21 @@ import styles from "./NavBar.module.css";
 const navLinks = [
   { href: "/", label: "Trail" },
   { href: "/journal", label: "Journal" },
-  { href: "/plant", label: "Raise" },
+  { href: "/raise", label: "Raise" },
 ] as const;
 
-interface NavBarProps {
+export interface NavBarProps {
   right?: React.ReactNode;
   showNav?: boolean;
+  /** Inherit --cairn-bg, --cairn-text, and --cairn-accent on themed cairn pages */
+  adaptive?: boolean;
 }
 
-export function NavBar({ right, showNav }: NavBarProps) {
+export function NavBar({ right, showNav, adaptive = false }: NavBarProps) {
   const pathname = usePathname();
 
   return (
-    <nav className={styles.nav}>
+    <nav className={`${styles.nav}${adaptive ? ` ${styles.adaptive}` : ""}`}>
       <div className={styles.left}>
         <Link href="/" className={styles.wordmark}>
           Cairn

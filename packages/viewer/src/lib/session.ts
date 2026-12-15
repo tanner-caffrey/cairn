@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { getOAuthClient } from "./oauth";
+import { getBaseUrl, getOAuthClient, isLoopbackBaseUrl } from "./oauth";
+import { resolveDidToHandle } from "./pds";
 import { CairnAgent } from "@cairn-garden/sdk";
 import { Agent } from "@atproto/api";
 import { isMockMode, MOCK_USER } from "./mock-data";
@@ -13,9 +14,24 @@ export interface MockSession {
   isMock: true;
 }
 
+let _redis: Redis | null = null;
+
+function getRedis(): Redis | null {
+  if (!process.env.KV_REST_API_URL || !process.env.KV_REST_API_TOKEN) {
+    return null;
+  }
+  if (!_redis) {
+    _redis = new Redis({
+      url: process.env.KV_REST_API_URL,
+      token: process.env.KV_REST_API_TOKEN,
+    });
+  }
+  return _redis;
+}
+
 export async function getSession() {
   if (isMockMode()) {
-    // In development, auto-enable mock mode (no cookie required)
+    // In development (unless MOCK_MODE=false), auto-enable mock mode
     return {
       did: MOCK_USER.did,
       handle: MOCK_USER.handle,
@@ -35,15 +51,24 @@ export async function getSession() {
       return null;
     }
 
+    if (!session.handle) {
+      const verifiedHandle = await resolveDidToHandle(session.did);
+      return {
+        ...session,
+        handle: verifiedHandle ?? "",
+      };
+    }
+
     return session;
   } catch {
     return null;
   }
 }
 
-export async function getCairnAgent(): Promise<CairnAgent | MockCairnAgent | null> {
+export async function getCairnAgent(): Promise<
+  CairnAgent | MockCairnAgent | null
+> {
   if (isMockMode()) {
-    // In development, auto-enable mock mode
     return getMockCairnAgent();
   }
 
@@ -58,11 +83,6 @@ export async function getCairnAgent(): Promise<CairnAgent | MockCairnAgent | nul
   return new CairnAgent({ agent });
 }
 
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-});
-
 const SESSION_COOKIE = "cairn_session";
 const SESSION_ID = /^[A-Za-z0-9_-]{43}$/;
 const SESSION_TTL = 60 * 60 * 24 * 30; // 30 days, same as the stored OAuth session
@@ -75,6 +95,13 @@ const accountKey = (did: string) => `login-sessions:${did}`;
 
 /** Log this browser in. */
 export async function startLoginSession(did: string) {
+  const redis = getRedis();
+  if (!redis) {
+    throw new Error(
+      "Redis is not configured (KV_REST_API_URL / KV_REST_API_TOKEN required for login sessions)"
+    );
+  }
+
   const id = randomBytes(32).toString("base64url");
   await redis.set(sessionKey(id), { did }, { ex: SESSION_TTL });
   await redis.sadd(accountKey(did), id);
@@ -83,7 +110,9 @@ export async function startLoginSession(did: string) {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, id, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure:
+      process.env.NODE_ENV === "production" &&
+      !isLoopbackBaseUrl(getBaseUrl()),
     sameSite: "lax",
     maxAge: SESSION_TTL,
     path: "/",
@@ -102,8 +131,9 @@ export async function endLoginSession(): Promise<string | undefined> {
   const cookieStore = await cookies();
   const id = cookieStore.get(SESSION_COOKIE)?.value;
   const did = await getLoginDid();
+  const redis = getRedis();
 
-  if (id && did) {
+  if (redis && id && did) {
     try {
       const ids = await redis.smembers(accountKey(did));
       await redis.del(accountKey(did), sessionKey(id), ...ids.map(sessionKey));
@@ -120,6 +150,11 @@ async function getLoginDid(): Promise<string | undefined> {
   const cookieStore = await cookies();
   const id = cookieStore.get(SESSION_COOKIE)?.value;
   if (!id || !SESSION_ID.test(id)) {
+    return undefined;
+  }
+
+  const redis = getRedis();
+  if (!redis) {
     return undefined;
   }
 

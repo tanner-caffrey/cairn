@@ -1,0 +1,21 @@
+{
+  "lexicon": 1,
+  "id": "garden.cairn.tokenDisplay",
+  "defs": {
+    "main": {
+      "type": "record",
+      "key": "any",
+      "description": "Creator display decision for a token left at one of their cairns",
+      "record": {
+        "type": "object",
+        "required": ["cairn", "token", "status", "updatedAt"],
+        "properties": {
+          "cairn": { "type": "string", "format": "at-uri" },
+          "token": { "type": "string", "format": "at-uri" },
+          "status": { "type": "string", "knownValues": ["shown", "hidden"] },
+          "updatedAt": { "type": "string", "format": "datetime" }
+        }
+      }
+    }
+  }
+}

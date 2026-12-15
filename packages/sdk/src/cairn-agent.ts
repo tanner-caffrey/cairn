@@ -8,27 +8,65 @@ import type {
   CairnRecord,
   VisitRecord,
   TokenRecord,
-  BlessingRecord,
+  CharmRecord,
   HistoryRecord,
+  TokenDisplayRecord,
+  TokenDisplayStatus,
   ListRecordsResponse,
   CairnDefinition,
   CairnVisit,
   CairnToken,
-  CairnBlessing,
+  CairnCharm,
   CairnHistory,
+  CairnTokenDisplay,
   BlobRef,
+  ParsedAtUri,
 } from './types.js'
+import { tokenUriToRkey } from './utils.js'
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024 // 2MB
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
 
-const LEXICONS = {
+export const LEXICONS = {
   definition: 'garden.cairn.definition',
   visit: 'garden.cairn.visit',
   token: 'garden.cairn.token',
-  blessing: 'garden.cairn.blessing',
+  charm: 'garden.cairn.charm',
   history: 'garden.cairn.history',
+  tokenDisplay: 'garden.cairn.tokenDisplay',
 } as const
+
+/**
+ * Parse either a standard AT URI (`at://<repo>/<collection>/<rkey>`)
+ * or an ATProto Space URI (`at:space/<authority>/<type>/<skey>`).
+ */
+export function parseAtUri(uri: string): ParsedAtUri {
+  const repoMatch = uri.match(/^at:\/\/([^/]+)\/([^/]+)\/([^/]+)$/)
+  if (repoMatch) {
+    return {
+      isSpace: false,
+      repo: repoMatch[1],
+      authority: repoMatch[1],
+      collection: repoMatch[2],
+      rkey: repoMatch[3],
+    }
+  }
+
+  const spaceMatch = uri.match(/^at:space\/([^/]+)\/([^/]+)\/([^/]+)$/)
+  if (spaceMatch) {
+    return {
+      isSpace: true,
+      authority: spaceMatch[1],
+      type: spaceMatch[2],
+      skey: spaceMatch[3],
+      repo: spaceMatch[1],
+      collection: spaceMatch[2],
+      rkey: spaceMatch[3],
+    }
+  }
+
+  throw new Error(`Invalid AT URI: ${uri}`)
+}
 
 export class CairnAgent {
   private agent: Agent | AtpAgent
@@ -49,12 +87,8 @@ export class CairnAgent {
     return did
   }
 
-  private parseAtUri(uri: string): { repo: string; collection: string; rkey: string } {
-    const match = uri.match(/^at:\/\/([^/]+)\/([^/]+)\/([^/]+)$/)
-    if (!match) {
-      throw new Error(`Invalid AT URI: ${uri}`)
-    }
-    return { repo: match[1], collection: match[2], rkey: match[3] }
+  private parseAtUri(uri: string): ParsedAtUri {
+    return parseAtUri(uri)
   }
 
   private async resolveHandle(handleOrDid: string): Promise<string> {
@@ -70,21 +104,38 @@ export class CairnAgent {
 
   async getCairn(handleOrDid: string, name: string): Promise<CairnRecord | null> {
     const did = await this.resolveHandle(handleOrDid)
-    const cairns = await this.listCairns(did)
-    const cairn = cairns.records.find((r) => r.value.name === name)
-    return cairn ?? null
+    let cursor: string | undefined
+    const seenCursors = new Set<string>()
+
+    do {
+      const page = await this.listCairns(did, { limit: 100, cursor })
+      const cairn = page.records.find((r) => r.value.name === name)
+      if (cairn) {
+        return cairn
+      }
+      if (!page.cursor || seenCursors.has(page.cursor)) {
+        break
+      }
+      seenCursors.add(page.cursor)
+      cursor = page.cursor
+    } while (cursor)
+
+    return null
   }
 
   async getCairnByUri(uri: string): Promise<CairnRecord | null> {
-    const { repo, collection, rkey } = this.parseAtUri(uri)
-    if (collection !== LEXICONS.definition) {
-      throw new Error(`Invalid cairn URI: expected ${LEXICONS.definition}, got ${collection}`)
+    const parsed = this.parseAtUri(uri)
+    if (parsed.collection !== LEXICONS.definition) {
+      throw new Error(`Invalid cairn URI: expected ${LEXICONS.definition}, got ${parsed.collection}`)
+    }
+    if (parsed.isSpace) {
+      return null
     }
     try {
       const response = await this.agent.com.atproto.repo.getRecord({
-        repo,
-        collection,
-        rkey,
+        repo: parsed.repo,
+        collection: parsed.collection,
+        rkey: parsed.rkey,
       })
       return {
         uri,
@@ -142,6 +193,12 @@ export class CairnAgent {
 
   async createCairn(input: CreateCairnInput): Promise<CairnRecord> {
     const did = this.assertLoggedIn()
+
+    const existing = await this.getCairn(did, input.name)
+    if (existing) {
+      throw new Error(`A cairn with slug "${input.name}" already exists`)
+    }
+
     const rkey = TID.next().toString()
 
     const record: CairnDefinition = {
@@ -153,10 +210,9 @@ export class CairnAgent {
       imageAlt: input.imageAlt,
       tags: input.tags,
       visibility: input.visibility,
-      location: input.location,
       moderation: input.moderation,
       tokenConfig: input.tokenConfig,
-      blessingConfig: input.blessingConfig,
+      charmConfig: input.charmConfig,
       theme: input.theme,
       createdAt: new Date().toISOString(),
     }
@@ -176,9 +232,12 @@ export class CairnAgent {
   }
 
   async updateCairn(uri: string, input: UpdateCairnInput): Promise<CairnRecord> {
-    const { repo, rkey } = this.parseAtUri(uri)
+    const parsed = this.parseAtUri(uri)
+    if (parsed.isSpace) {
+      throw new Error('Cannot update a cairn stored in an ATProto Space via com.atproto.repo')
+    }
     const did = this.assertLoggedIn()
-    if (repo !== did) {
+    if (parsed.repo !== did) {
       throw new Error('Cannot update cairn owned by another user')
     }
 
@@ -195,17 +254,16 @@ export class CairnAgent {
       imageAlt: input.imageAlt === null ? undefined : (input.imageAlt ?? existing.value.imageAlt),
       tags: input.tags ?? existing.value.tags,
       visibility: input.visibility ?? existing.value.visibility,
-      location: input.location === null ? undefined : (input.location ?? existing.value.location),
       moderation: input.moderation ?? existing.value.moderation,
       tokenConfig: input.tokenConfig ?? existing.value.tokenConfig,
-      blessingConfig: input.blessingConfig ?? existing.value.blessingConfig,
+      charmConfig: input.charmConfig ?? existing.value.charmConfig,
       theme: input.theme ?? existing.value.theme,
     }
 
     const response = await this.agent.com.atproto.repo.putRecord({
       repo: did,
       collection: LEXICONS.definition,
-      rkey,
+      rkey: parsed.rkey,
       record: record as unknown as Record<string, unknown>,
     })
 
@@ -217,16 +275,19 @@ export class CairnAgent {
   }
 
   async deleteCairn(uri: string): Promise<void> {
-    const { repo, rkey } = this.parseAtUri(uri)
+    const parsed = this.parseAtUri(uri)
+    if (parsed.isSpace) {
+      throw new Error('Cannot delete a cairn stored in an ATProto Space via com.atproto.repo')
+    }
     const did = this.assertLoggedIn()
-    if (repo !== did) {
+    if (parsed.repo !== did) {
       throw new Error('Cannot delete cairn owned by another user')
     }
 
     await this.agent.com.atproto.repo.deleteRecord({
       repo: did,
       collection: LEXICONS.definition,
-      rkey,
+      rkey: parsed.rkey,
     })
   }
 
@@ -326,50 +387,125 @@ export class CairnAgent {
     }
   }
 
-  // --- Blessings ---
+  // --- Token Moderation (Token Display) ---
 
-  async acceptBlessing(
+  async setTokenDisplay(
+    cairnUri: string,
+    tokenUri: string,
+    status: TokenDisplayStatus
+  ): Promise<TokenDisplayRecord> {
+    const did = this.assertLoggedIn()
+    const parsedCairn = this.parseAtUri(cairnUri)
+    if (parsedCairn.repo !== did) {
+      throw new Error('Cannot moderate tokens for a cairn owned by another user')
+    }
+    this.parseAtUri(tokenUri)
+
+    const rkey = tokenUriToRkey(tokenUri)
+    const record: CairnTokenDisplay = {
+      $type: LEXICONS.tokenDisplay,
+      cairn: cairnUri,
+      token: tokenUri,
+      status,
+      updatedAt: new Date().toISOString(),
+    }
+
+    const response = await this.agent.com.atproto.repo.putRecord({
+      repo: did,
+      collection: LEXICONS.tokenDisplay,
+      rkey,
+      record: record as unknown as Record<string, unknown>,
+    })
+
+    return {
+      uri: response.data.uri,
+      cid: response.data.cid,
+      value: record,
+    }
+  }
+
+  async listTokenDisplays(
+    handleOrDid: string,
+    cairnUri?: string
+  ): Promise<TokenDisplayRecord[]> {
+    const did = await this.resolveHandle(handleOrDid)
+    const results: TokenDisplayRecord[] = []
+    let cursor: string | undefined
+    const seenCursors = new Set<string>()
+
+    do {
+      const response = await this.agent.com.atproto.repo.listRecords({
+        repo: did,
+        collection: LEXICONS.tokenDisplay,
+        limit: 100,
+        cursor,
+      })
+
+      for (const r of response.data.records) {
+        const value = r.value as unknown as CairnTokenDisplay
+        if (!cairnUri || value.cairn === cairnUri) {
+          results.push({
+            uri: r.uri,
+            cid: r.cid,
+            value,
+          })
+        }
+      }
+
+      if (!response.data.cursor || seenCursors.has(response.data.cursor)) {
+        break
+      }
+      seenCursors.add(response.data.cursor)
+      cursor = response.data.cursor
+    } while (cursor)
+
+    return results
+  }
+
+  // --- Charms ---
+
+  async acceptCharm(
     cairnUri: string,
     visitUri: string,
-    blessingConfig: { text?: string; symbol?: string },
+    charmConfig: { text?: string; symbol?: string },
     tokenUri?: string
   ): Promise<void> {
     const did = this.assertLoggedIn()
 
-    const existingBlessing = await this.getBlessing()
-    if (existingBlessing) {
-      await this.archiveBlessing(existingBlessing)
+    const existingCharm = await this.getCharm()
+    if (existingCharm) {
+      await this.archiveCharm(existingCharm)
     }
 
-    const record: CairnBlessing = {
-      $type: LEXICONS.blessing,
+    const record: CairnCharm = {
+      $type: LEXICONS.charm,
       cairn: cairnUri,
       visit: visitUri,
       token: tokenUri,
       content: {
-        text: blessingConfig.text,
-        symbol: blessingConfig.symbol,
+        text: charmConfig.text,
+        symbol: charmConfig.symbol,
       },
       receivedAt: new Date().toISOString(),
     }
 
     await this.agent.com.atproto.repo.putRecord({
       repo: did,
-      collection: LEXICONS.blessing,
+      collection: LEXICONS.charm,
       rkey: 'self',
       record: record as unknown as Record<string, unknown>,
     })
   }
 
-  private async archiveBlessing(blessing: BlessingRecord): Promise<void> {
+  private async archiveCharm(charm: CharmRecord): Promise<void> {
     const did = this.assertLoggedIn()
     const rkey = TID.next().toString()
 
     const record: CairnHistory = {
       $type: LEXICONS.history,
-      cairn: blessing.value.cairn,
-      content: blessing.value.content,
-      receivedAt: blessing.value.receivedAt,
+      cairn: charm.value.cairn,
+      content: charm.value.content,
+      receivedAt: charm.value.receivedAt,
     }
 
     await this.agent.com.atproto.repo.createRecord({
@@ -380,18 +516,33 @@ export class CairnAgent {
     })
   }
 
-  async getBlessing(): Promise<BlessingRecord | null> {
+  async setDownCharm(): Promise<void> {
+    const did = this.assertLoggedIn()
+    const existingCharm = await this.getCharm()
+    if (!existingCharm) {
+      return
+    }
+
+    await this.archiveCharm(existingCharm)
+    await this.agent.com.atproto.repo.deleteRecord({
+      repo: did,
+      collection: LEXICONS.charm,
+      rkey: 'self',
+    })
+  }
+
+  async getCharm(): Promise<CharmRecord | null> {
     const did = this.assertLoggedIn()
     try {
       const response = await this.agent.com.atproto.repo.getRecord({
         repo: did,
-        collection: LEXICONS.blessing,
+        collection: LEXICONS.charm,
         rkey: 'self',
       })
       return {
-        uri: `at://${did}/${LEXICONS.blessing}/self`,
+        uri: `at://${did}/${LEXICONS.charm}/self`,
         cid: response.data.cid ?? '',
-        value: response.data.value as unknown as CairnBlessing,
+        value: response.data.value as unknown as CairnCharm,
       }
     } catch (error: unknown) {
       const err = error as { error?: string; message?: string }
@@ -402,7 +553,7 @@ export class CairnAgent {
     }
   }
 
-  async getBlessingHistory(
+  async getCharmHistory(
     options?: { limit?: number; cursor?: string }
   ): Promise<ListRecordsResponse<HistoryRecord>> {
     const did = this.assertLoggedIn()

@@ -13,7 +13,7 @@ const withPWA = withPWAInit({
     disableDevLogs: true,
     runtimeCaching: [
       {
-        urlPattern: /^https:\/\/cdn\.bsky\.app\/.*$/i,
+        urlPattern: /\/api\/blob\/.*/i,
         handler: "CacheFirst",
         options: {
           cacheName: "image-cache",

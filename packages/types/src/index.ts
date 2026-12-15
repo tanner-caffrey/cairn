@@ -19,5 +19,6 @@
  *   import { SUGGESTED_TAGS, DEFAULT_TOKEN_CONFIG } from '@cairn-garden/types'
  */
 
+export * from './lexicons/index.js'
 export * from './lexicons/garden.js'
 export * from './suggested-types.js'

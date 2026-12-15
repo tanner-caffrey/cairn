@@ -4,8 +4,8 @@
   "description": "Digital shrines on ATProto",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#2C231E",
-  "theme_color": "#2C231E",
+  "background_color": "#1E2A21",
+  "theme_color": "#1E2A21",
   "orientation": "portrait-primary",
   "icons": [
     {

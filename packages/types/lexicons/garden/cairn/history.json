@@ -5,7 +5,7 @@
     "main": {
       "type": "record",
       "key": "tid",
-      "description": "A past blessing that was replaced by a new one",
+      "description": "A past charm that was replaced or set down",
       "record": {
         "type": "object",
         "required": ["cairn", "receivedAt"],
@@ -13,29 +13,29 @@
           "cairn": {
             "type": "string",
             "format": "at-uri",
-            "description": "Reference to the cairn that granted this blessing"
+            "description": "Reference to the cairn that granted this charm"
           },
           "content": {
             "type": "ref",
-            "ref": "#blessingContent",
-            "description": "The blessing content"
+            "ref": "#charmContent",
+            "description": "The charm content"
           },
           "receivedAt": {
             "type": "string",
             "format": "datetime",
-            "description": "When the blessing was originally received"
+            "description": "When the charm was originally received"
           }
         }
       }
     },
-    "blessingContent": {
+    "charmContent": {
       "type": "object",
-      "description": "The content of a blessing",
+      "description": "The content of a charm",
       "properties": {
         "text": {
           "type": "string",
           "maxLength": 500,
-          "description": "The blessing text"
+          "description": "The charm text"
         },
         "symbol": {
           "type": "string",

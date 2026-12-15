@@ -1,6 +1,11 @@
 import type { ThemeConfig } from "@cairn-garden/sdk";
 
 /**
+ * Supported preset theme identifiers
+ */
+export type ThemePreset = NonNullable<ThemeConfig["preset"]> | "hearth";
+
+/**
  * Resolved theme with all values filled in (no preset reference)
  */
 export interface ResolvedTheme {
@@ -23,11 +28,14 @@ export const FONT_STACKS: Record<ResolvedTheme["fontFamily"], string> = {
 /**
  * Preset theme definitions
  */
-export const PRESET_THEMES: Record<
-  NonNullable<ThemeConfig["preset"]>,
-  ResolvedTheme
-> = {
+export const PRESET_THEMES: Record<ThemePreset, ResolvedTheme> = {
   "trail-dark": {
+    backgroundColor: "#1E2A21",
+    textColor: "#E8DCC8",
+    accentColor: "#A08060",
+    fontFamily: "mono",
+  },
+  hearth: {
     backgroundColor: "#2C231E",
     textColor: "#E8DCC8",
     accentColor: "#A08060",
@@ -57,11 +65,15 @@ export const PRESET_THEMES: Record<
  * Preset metadata for display in theme picker
  */
 export const PRESET_METADATA: Record<
-  NonNullable<ThemeConfig["preset"]>,
+  ThemePreset,
   { label: string; description: string }
 > = {
   "trail-dark": {
     label: "Trail Dark",
+    description: "Moss & Stone",
+  },
+  hearth: {
+    label: "Hearth",
     description: "Firelight on stone",
   },
   "quiet-light": {
@@ -88,7 +100,10 @@ export function resolveTheme(theme?: ThemeConfig): ResolvedTheme {
     return DEFAULT_THEME;
   }
 
-  const base = theme.preset ? PRESET_THEMES[theme.preset] : DEFAULT_THEME;
+  const base =
+    theme.preset && theme.preset in PRESET_THEMES
+      ? PRESET_THEMES[theme.preset as ThemePreset]
+      : DEFAULT_THEME;
 
   return {
     backgroundColor: theme.backgroundColor || base.backgroundColor,

@@ -22,14 +22,14 @@
     "src/lexicons"
   ],
   "scripts": {
-    "generate": "lex build --lexicons ./lexicons --out ./src/lexicons --pure-annotations --clear",
+    "generate": "lex build --lexicons ./lexicons --out ./src/lexicons --index-file --clear",
     "build": "npm run generate && tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@atproto/lex": "^0.0.1"
+    "@atproto/lex": "^0.8.3"
   },
   "devDependencies": {
     "tsup": "^8.0.0",

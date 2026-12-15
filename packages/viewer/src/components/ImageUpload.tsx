@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useId } from "react";
 import type { BlobRef } from "@cairn-garden/sdk";
 
 interface ImageUploadProps {
@@ -18,6 +18,7 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
 
   const handleSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -26,18 +27,18 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
     setError(null);
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setError(`Invalid file type. Allowed: JPEG, PNG, GIF, WebP`);
+      setError("Invalid file type. Allowed: JPEG, PNG, GIF, WebP");
       return;
     }
 
     if (file.size > MAX_SIZE) {
-      setError(`File too large. Maximum size is 2MB`);
+      setError("File too large. Maximum size is 2MB");
       return;
     }
 
     const reader = new FileReader();
-    reader.onload = (e) => {
-      setPreview(e.target?.result as string);
+    reader.onload = (ev) => {
+      setPreview(ev.target?.result as string);
     };
     reader.readAsDataURL(file);
 
@@ -78,7 +79,7 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
   const hasImage = preview || currentBlob;
 
   return (
-    <div className="stack" style={{ gap: "var(--space-3)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
       <input
         ref={inputRef}
         type="file"
@@ -86,14 +87,15 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
         onChange={handleSelect}
         disabled={disabled || uploading}
         style={{ display: "none" }}
-        id="image-upload"
+        id={inputId}
       />
 
       {hasImage ? (
         <div
           style={{
             position: "relative",
-            border: "1px solid var(--color-border)",
+            border: "1px solid var(--cairn-accent, var(--color-bg-deep))",
+            background: "var(--cairn-bg, var(--color-bg))",
             padding: "var(--space-2)",
           }}
         >
@@ -113,7 +115,9 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
               style={{
                 padding: "var(--space-4)",
                 textAlign: "center",
-                color: "var(--color-text-muted)",
+                fontFamily: "var(--font-mono)",
+                fontSize: "var(--text-xs)",
+                color: "var(--cairn-accent, var(--color-text-muted))",
               }}
             >
               Image uploaded
@@ -128,9 +132,11 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
               top: "var(--space-2)",
               right: "var(--space-2)",
               padding: "var(--space-1) var(--space-2)",
-              border: "1px solid var(--color-border)",
-              background: "var(--color-bg)",
-              cursor: "pointer",
+              border: "1px solid var(--cairn-accent, var(--color-bg-deep))",
+              background: "var(--cairn-bg, var(--color-bg))",
+              color: "var(--cairn-text, var(--color-text))",
+              fontFamily: "var(--font-mono)",
+              cursor: disabled || uploading ? "not-allowed" : "pointer",
               fontSize: "var(--text-xs)",
             }}
           >
@@ -139,7 +145,7 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
         </div>
       ) : (
         <label
-          htmlFor="image-upload"
+          htmlFor={inputId}
           style={{
             display: "flex",
             flexDirection: "column",
@@ -147,16 +153,28 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
             justifyContent: "center",
             gap: "var(--space-2)",
             padding: "var(--space-6)",
-            border: "1px dashed var(--color-border)",
+            border: "1px dashed var(--cairn-accent, var(--color-text-subtle))",
             cursor: disabled || uploading ? "not-allowed" : "pointer",
             opacity: disabled || uploading ? 0.5 : 1,
+            transition: "border-color var(--transition-fast)",
           }}
         >
-          <span style={{ fontSize: "var(--text-2xl)" }}>📷</span>
-          <span className="text-sm text-muted">
+          <span
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "var(--text-sm)",
+              color: "var(--cairn-text, var(--color-text))",
+            }}
+          >
             {uploading ? "Uploading..." : "Click to add an image"}
           </span>
-          <span className="text-xs text-muted">
+          <span
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: "var(--text-xs)",
+              color: "var(--cairn-accent, var(--color-text-muted))",
+            }}
+          >
             JPEG, PNG, GIF, or WebP (max 2MB)
           </span>
         </label>
@@ -165,7 +183,7 @@ export function ImageUpload({ onUpload, onRemove, currentBlob, disabled }: Image
       {error && (
         <div
           style={{
-            padding: "var(--space-2)",
+            padding: "var(--space-2) var(--space-3)",
             border: "1px solid var(--color-error)",
             color: "var(--color-error)",
             fontSize: "var(--text-sm)",

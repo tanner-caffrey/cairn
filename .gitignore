@@ -11,3 +11,11 @@ planning/
 
 # Claude Code configuration
 .claude/
+
+# Local visual/debug artifacts & generated history
+screenshots/
+/*.png
+/*.webp
+/*.pdn
+*.bak*
+docs/git-history.json

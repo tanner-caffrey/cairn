@@ -1,14 +1,16 @@
 import Link from "next/link";
+import type { CairnRecord, VisitRecord } from "@cairn-garden/sdk";
 import { getSession, getCairnAgent } from "@/lib/session";
 import { resolveDidToHandle } from "@/lib/pds";
+import { resolveCairnSummary, listDiscoverableCairns } from "@/lib/discovery";
+import type { CairnSummary } from "@/lib/discovery";
 import { NavBar } from "@/components/ui/NavBar";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { Button } from "@/components/ui/Button";
 import { TrailMap } from "@/components/trail/TrailMap";
 import { LandingMap } from "@/components/trail/LandingMap";
-import { uriToCoords } from "@/lib/trail";
-import type { CairnMarker } from "@/lib/trail";
-import { isMockMode } from "@/lib/mock-data";
+import { didToWordSeed } from "@/lib/trail";
+import type { TrailMarkerInput } from "@/lib/trail";
 import styles from "./page.module.css";
 
 export default async function Home() {
@@ -28,43 +30,39 @@ async function TrailPage() {
   const cairnAgent = await getCairnAgent();
   const isMock = "isMock" in session && session.isMock;
 
-  let userHandle: string | null = null;
-  if (isMock && "handle" in session) {
-    userHandle = session.handle;
-  } else {
-    userHandle = await resolveDidToHandle(session.did);
-  }
+  const emptyCairns: { records: CairnRecord[] } = { records: [] };
+  const emptyVisits: { records: VisitRecord[] } = { records: [] };
+  const emptyDiscoverable: CairnSummary[] = [];
 
-  // Fetch user's own cairns
-  const cairns = await cairnAgent
-    ?.listCairns(session.did, { limit: 50 })
-    .catch(() => ({ records: [] })) ?? { records: [] };
+  const [userHandle, cairns, visits, charm, discoverable] = await Promise.all([
+    isMock && "handle" in session
+      ? Promise.resolve(session.handle)
+      : resolveDidToHandle(session.did).catch(() => null),
+    cairnAgent
+      ? cairnAgent.listCairns(session.did, { limit: 50 }).catch(() => emptyCairns)
+      : Promise.resolve(emptyCairns),
+    cairnAgent
+      ? cairnAgent.getVisits({ limit: 50 }).catch(() => emptyVisits)
+      : Promise.resolve(emptyVisits),
+    cairnAgent ? cairnAgent.getCharm().catch(() => null) : Promise.resolve(null),
+    listDiscoverableCairns().catch(() => emptyDiscoverable),
+  ] as const);
 
-  // Fetch visits
-  const visits = await cairnAgent
-    ?.getVisits({ limit: 50 })
-    .catch(() => ({ records: [] })) ?? { records: [] };
-
-  // Fetch current blessing
-  const blessing = await cairnAgent
-    ?.getBlessing()
-    .catch(() => null) ?? null;
-
-  // Build markers for own cairns
-  const ownMarkers: CairnMarker[] = cairns.records.map((r) => ({
+  // Build markers for user's own cairns
+  const ownHandle = userHandle || session.did;
+  const ownMarkers: TrailMarkerInput[] = cairns.records.map((r) => ({
     uri: r.uri,
-    name: r.value.name,
     title: r.value.title,
-    type: "cairn",
-    handle: userHandle || session.did,
-    relation: "mine" as const,
+    href: `/c/${ownHandle}/${r.value.name}`,
+    kind: "mine",
+    handle: ownHandle,
+    name: r.value.name,
     lastActivity: r.value.createdAt,
-    ...uriToCoords(r.uri),
   }));
 
-  // Build markers for visited cairns (that aren't our own)
+  // Deduplicate visited cairns (excluding own cairns), keeping most recent visit date
   const ownUris = new Set(cairns.records.map((r) => r.uri));
-  const visitedCairnUris = new Map<string, string>(); // cairn URI → most recent visit date
+  const visitedCairnUris = new Map<string, string>();
   for (const visit of visits.records) {
     if (!ownUris.has(visit.value.cairn)) {
       const existing = visitedCairnUris.get(visit.value.cairn);
@@ -74,33 +72,48 @@ async function TrailPage() {
     }
   }
 
-  const visitedMarkers: CairnMarker[] = Array.from(visitedCairnUris.entries()).map(
-    ([cairnUri, lastVisit]) => {
-      const did = cairnUri.split("/")[2] || "";
-      const rkey = cairnUri.split("/").pop() || "";
+  // Resolve visited cairn summaries so markers link to /c/[handle]/[name] with real titles
+  const resolvedVisits = await Promise.all(
+    Array.from(visitedCairnUris.entries()).map(async ([cairnUri, lastVisit]) => {
+      const summary = await resolveCairnSummary(cairnUri).catch(() => null);
+      if (!summary) return null;
       return {
-        uri: cairnUri,
-        name: rkey,
-        title: rkey, // We don't have the full record — use rkey as fallback
-        type: "cairn",
-        handle: did,
-        relation: "visited" as const,
+        uri: summary.uri,
+        title: summary.title,
+        href: `/c/${summary.handle}/${summary.name}`,
+        kind: "visited" as const,
+        handle: summary.handle,
+        name: summary.name,
         lastActivity: lastVisit,
-        ...uriToCoords(cairnUri),
       };
-    }
+    }),
   );
 
-  const markers = [...ownMarkers, ...visitedMarkers];
+  const visitedMarkers: TrailMarkerInput[] = resolvedVisits.filter(
+    (m): m is NonNullable<typeof m> => m !== null,
+  );
 
-  const currentCharm = blessing?.value.content
+  // Discoverable cairns across the network (excluding own and visited)
+  const discoverableMarkers: TrailMarkerInput[] = discoverable
+    .filter((c) => !ownUris.has(c.uri) && !visitedCairnUris.has(c.uri))
+    .map((c) => ({
+      uri: c.uri,
+      title: c.title,
+      href: `/c/${c.handle}/${c.name}`,
+      kind: "discoverable",
+      handle: c.handle,
+      name: c.name,
+      lastActivity: c.createdAt,
+    }));
+
+  const currentCharm = charm?.value.content
     ? {
-        symbol: blessing.value.content.symbol || "✦",
-        text: blessing.value.content.text || "A charm",
+        symbol: charm.value.content.symbol || "✦",
+        text: charm.value.content.text || "A charm",
       }
     : null;
 
-  const seed = userHandle || session.did;
+  const defaultSeed = didToWordSeed(session.did);
 
   return (
     <div className="page">
@@ -114,7 +127,13 @@ async function TrailPage() {
           </form>
         }
       />
-      <TrailMap markers={markers} currentCharm={currentCharm} seed={seed} devMode={isMockMode()} />
+      <TrailMap
+        ownMarkers={ownMarkers}
+        visitedMarkers={visitedMarkers}
+        discoverableMarkers={discoverableMarkers}
+        currentCharm={currentCharm}
+        defaultSeed={defaultSeed}
+      />
       <BottomNav />
     </div>
   );
@@ -206,7 +225,7 @@ function LandingPage() {
               <h3>Carry a charm</h3>
               <p>
                 One at a time, like something you picked up from a place
-                you&apos;ve been. A blessing, a relic, a keepsake.
+                you&apos;ve been. A keepsake, a relic, a quiet mark of passage.
               </p>
             </div>
           </div>

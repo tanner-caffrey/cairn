@@ -32,9 +32,9 @@ export const TOKEN_SYMBOLS = {
 export type TokenSymbol = (typeof TOKEN_SYMBOLS)[keyof typeof TOKEN_SYMBOLS]
 
 /**
- * Default blessing configuration
+ * Default charm configuration
  */
-export const DEFAULT_BLESSING_CONFIG = {
+export const DEFAULT_CHARM_CONFIG = {
   enabled: false,
   trigger: 'on-visit' as const,
 } as const
@@ -45,9 +45,9 @@ export const DEFAULT_BLESSING_CONFIG = {
 export const DEFAULT_TOKEN_CONFIG = {
   defaultSymbol: 'stone' as const,
   allowText: true,
-  allowImage: true,
-  allowLink: true,
-  visitorChoosesSymbol: false,
+  allowImage: false,
+  allowLink: false,
+  visitorChoosesSymbol: true,
 } as const
 
 /**

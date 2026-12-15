@@ -1,6 +1,6 @@
 import type { AtpAgent, Agent } from '@atproto/api'
 
-export interface BlessingConfig {
+export interface CharmConfig {
   enabled?: boolean
   trigger?: 'on-visit' | 'on-token' | 'on-either'
   text?: string
@@ -20,26 +20,20 @@ export interface ModerationConfig {
   mode?: 'review' | 'open'
 }
 
-export interface LocationConfig {
-  label?: string
-  coordinates?: {
-    lat: string
-    lng: string
-  }
-}
-
 export interface ThemeConfig {
-  preset?: 'trail-dark' | 'quiet-light' | 'twilight' | 'forest'
+  preset?: 'trail-dark' | 'hearth' | 'quiet-light' | 'twilight' | 'forest'
   backgroundColor?: string
   textColor?: string
   accentColor?: string
   fontFamily?: 'sans' | 'serif' | 'mono'
 }
 
-export interface BlessingContent {
+export interface CharmContent {
   text?: string
   symbol?: string
 }
+
+export type TokenDisplayStatus = 'shown' | 'hidden'
 
 export interface BlobRef {
   $type: 'blob'
@@ -57,10 +51,9 @@ export interface CairnDefinition {
   imageAlt?: string
   tags?: string[]
   visibility?: 'public' | 'unlisted'
-  location?: LocationConfig
   moderation?: ModerationConfig
   tokenConfig?: TokenConfig
-  blessingConfig?: BlessingConfig
+  charmConfig?: CharmConfig
   theme?: ThemeConfig
   createdAt: string
 }
@@ -79,22 +72,47 @@ export interface CairnToken {
   createdAt: string
 }
 
-export interface CairnBlessing {
-  $type: 'garden.cairn.blessing'
+export interface CairnCharm {
+  $type: 'garden.cairn.charm'
   cairn: string
   visit?: string
   token?: string
-  content?: BlessingContent
-  visibility?: 'private' | 'public'
+  content?: CharmContent
   receivedAt: string
 }
 
 export interface CairnHistory {
   $type: 'garden.cairn.history'
   cairn: string
-  content?: BlessingContent
+  content?: CharmContent
   receivedAt: string
 }
+
+export interface CairnTokenDisplay {
+  $type: 'garden.cairn.tokenDisplay'
+  cairn: string
+  token: string
+  status: TokenDisplayStatus
+  updatedAt: string
+}
+
+export type ParsedAtUri =
+  | {
+      isSpace: false
+      repo: string
+      authority: string
+      collection: string
+      rkey: string
+    }
+  | {
+      isSpace: true
+      authority: string
+      type: string
+      skey: string
+      repo: string
+      collection: string
+      rkey: string
+    }
 
 export interface CairnAgentOptions {
   agent: Agent | AtpAgent
@@ -108,10 +126,9 @@ export interface CreateCairnInput {
   imageAlt?: string
   tags?: string[]
   visibility?: 'public' | 'unlisted'
-  location?: LocationConfig
   moderation?: ModerationConfig
   tokenConfig?: TokenConfig
-  blessingConfig?: BlessingConfig
+  charmConfig?: CharmConfig
   theme?: ThemeConfig
 }
 
@@ -122,10 +139,9 @@ export interface UpdateCairnInput {
   imageAlt?: string | null
   tags?: string[]
   visibility?: 'public' | 'unlisted'
-  location?: LocationConfig | null
   moderation?: ModerationConfig
   tokenConfig?: TokenConfig
-  blessingConfig?: BlessingConfig
+  charmConfig?: CharmConfig
   theme?: ThemeConfig
 }
 
@@ -151,16 +167,22 @@ export interface TokenRecord {
   value: CairnToken
 }
 
-export interface BlessingRecord {
+export interface CharmRecord {
   uri: string
   cid: string
-  value: CairnBlessing
+  value: CairnCharm
 }
 
 export interface HistoryRecord {
   uri: string
   cid: string
   value: CairnHistory
+}
+
+export interface TokenDisplayRecord {
+  uri: string
+  cid: string
+  value: CairnTokenDisplay
 }
 
 export interface ListRecordsResponse<T> {

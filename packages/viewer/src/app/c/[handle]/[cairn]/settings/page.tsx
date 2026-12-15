@@ -6,8 +6,10 @@ import { SettingsForm } from "./settings-form";
 import { getSession } from "@/lib/session";
 import { getAgentForHandle, resolveDidToHandle } from "@/lib/pds";
 import { NavBar } from "@/components/ui/NavBar";
-import { isMockMode, MOCK_USER } from "@/lib/mock-data";
+import { isMockMode, resolveMockHandleToDid } from "@/lib/mock-data";
 import { getMockCairnAgent } from "@/lib/mock-agent";
+
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{
@@ -17,7 +19,7 @@ interface Props {
 }
 
 async function getCairn(handle: string, cairnName: string) {
-  if (isMockMode() && (handle === MOCK_USER.handle || handle === MOCK_USER.did)) {
+  if (isMockMode() && resolveMockHandleToDid(handle)) {
     const mockAgent = getMockCairnAgent();
     return mockAgent.getCairn(handle, cairnName);
   }
@@ -61,11 +63,13 @@ export default async function CairnSettingsPage({ params }: Props) {
   const decodedHandle = decodeURIComponent(handle);
   const decodedCairnName = decodeURIComponent(cairnName);
 
-  // Redirect DID to handle
+  // Redirect DID to verified handle when available
   if (decodedHandle.startsWith("did:")) {
     const resolvedHandle = await resolveDidToHandle(decodedHandle);
     if (resolvedHandle) {
-      redirect(`/c/${encodeURIComponent(resolvedHandle)}/${encodeURIComponent(decodedCairnName)}/settings`);
+      redirect(
+        `/c/${encodeURIComponent(resolvedHandle)}/${encodeURIComponent(decodedCairnName)}/settings`
+      );
     }
   }
 
@@ -78,38 +82,54 @@ export default async function CairnSettingsPage({ params }: Props) {
     notFound();
   }
 
-  // Must be logged in
   if (!session) {
     redirect("/login");
   }
 
-  // Must be the creator
   const creatorDid = cairn.uri.split("/")[2];
   if (session.did !== creatorDid) {
-    redirect(`/c/${decodedHandle}/${decodedCairnName}`);
+    redirect(
+      `/c/${encodeURIComponent(decodedHandle)}/${encodeURIComponent(decodedCairnName)}`
+    );
   }
 
   return (
     <div className="page">
-      <NavBar right={
-        <Link
-          href={`/c/${decodedHandle}/${decodedCairnName}`}
-          style={{ textDecoration: "none", fontSize: "var(--font-size-sm)" }}
-        >
-          View Cairn →
-        </Link>
-      } />
+      <NavBar
+        right={
+          <Link
+            href={`/c/${encodeURIComponent(decodedHandle)}/${encodeURIComponent(decodedCairnName)}`}
+            style={{
+              textDecoration: "none",
+              fontFamily: "var(--font-mono)",
+              fontSize: "var(--text-sm)",
+            }}
+          >
+            View Cairn &rarr;
+          </Link>
+        }
+      />
 
       <main className="page-content">
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-8)" }}>
-          <section style={{ padding: "var(--space-4)", border: "1px solid var(--color-border)", borderRadius: "var(--radius)" }}>
-            <h2 style={{ marginBottom: "var(--space-4)" }}>Cairn Settings</h2>
-            <SettingsForm
-              cairnUri={cairn.uri}
-              cairn={cairn.value}
-              handle={decodedHandle}
-            />
-          </section>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--space-6)",
+            paddingTop: "var(--space-4)",
+            paddingBottom: "var(--space-12)",
+          }}
+        >
+          <header style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
+            <span className="meta">SETTINGS</span>
+            <h1 style={{ fontSize: "var(--text-2xl)" }}>{cairn.value.title}</h1>
+          </header>
+
+          <SettingsForm
+            cairnUri={cairn.uri}
+            cairn={cairn.value}
+            handle={decodedHandle}
+          />
         </div>
       </main>
     </div>

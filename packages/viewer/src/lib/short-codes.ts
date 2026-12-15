@@ -1,12 +1,26 @@
 import { Redis } from "@upstash/redis";
 import crypto from "crypto";
 
-const redis = new Redis({
-  url: process.env.KV_REST_API_URL!,
-  token: process.env.KV_REST_API_TOKEN!,
-});
+let _redis: Redis | null = null;
+
+function getRedis(): Redis | null {
+  const url = process.env.KV_REST_API_URL;
+  const token = process.env.KV_REST_API_TOKEN;
+  if (!url || !token) {
+    return null;
+  }
+  if (!_redis) {
+    _redis = new Redis({ url, token });
+  }
+  return _redis;
+}
+
+// In-memory fallback for local dev / mock mode when Redis env vars are not set
+const memoryCodes = new Map<string, ShortCodeData>();
+const memoryUriToCode = new Map<string, string>();
 
 const SHORT_CODE_PREFIX = "shortcode";
+const SHORT_CODE_URI_PREFIX = "shortcode:uri";
 const CHARSET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const CODE_LENGTH = 8;
 
@@ -21,6 +35,9 @@ const RESERVED_CODES = new Set([
   "settings",
   "help",
   "new",
+  "raise",
+  "plant",
+  "journal",
 ]);
 
 export interface ShortCodeData {
@@ -29,6 +46,13 @@ export interface ShortCodeData {
   creatorHandle: string;
   cairnName: string;
   createdAt: string;
+}
+
+export interface CreateShortCodeParams {
+  cairnUri: string;
+  creatorDid: string;
+  creatorHandle: string;
+  cairnName: string;
 }
 
 /**
@@ -48,6 +72,10 @@ export async function isCodeAvailable(code: string): Promise<boolean> {
   if (RESERVED_CODES.has(code.toLowerCase())) {
     return false;
   }
+  const redis = getRedis();
+  if (!redis) {
+    return !memoryCodes.has(code);
+  }
   const existing = await redis.get(`${SHORT_CODE_PREFIX}:${code}`);
   return existing === null;
 }
@@ -66,41 +94,114 @@ export async function generateUniqueShortCode(maxAttempts = 5): Promise<string> 
 }
 
 /**
- * Store a short code mapping in Redis.
+ * Store a short code mapping and its reverse URI lookup in Redis (or memory fallback).
  */
 export async function storeShortCode(code: string, data: ShortCodeData): Promise<void> {
-  await redis.set(`${SHORT_CODE_PREFIX}:${code}`, data);
+  const redis = getRedis();
+  if (!redis) {
+    memoryCodes.set(code, data);
+    memoryUriToCode.set(data.cairnUri, code);
+    return;
+  }
+  await Promise.all([
+    redis.set(`${SHORT_CODE_PREFIX}:${code}`, data),
+    redis.set(`${SHORT_CODE_URI_PREFIX}:${data.cairnUri}`, code),
+  ]);
 }
 
 /**
  * Look up a short code and return the cairn data.
  */
 export async function lookupShortCode(code: string): Promise<ShortCodeData | null> {
+  const redis = getRedis();
+  if (!redis) {
+    return memoryCodes.get(code) ?? null;
+  }
   const data = await redis.get<ShortCodeData>(`${SHORT_CODE_PREFIX}:${code}`);
   return data ?? null;
 }
 
 /**
- * Delete a short code (e.g., when cairn is deleted).
+ * Look up an existing short code by cairn AT-URI via reverse lookup.
  */
-export async function deleteShortCode(code: string): Promise<void> {
-  await redis.del(`${SHORT_CODE_PREFIX}:${code}`);
+export async function lookupShortCodeByUri(cairnUri: string): Promise<string | null> {
+  const redis = getRedis();
+  if (!redis) {
+    return memoryUriToCode.get(cairnUri) ?? null;
+  }
+  const code = await redis.get<string>(`${SHORT_CODE_URI_PREFIX}:${cairnUri}`);
+  return code ?? null;
 }
 
 /**
- * Generate and store a short code for a new cairn.
- * Returns the generated code.
+ * Delete a short code (and its reverse URI lookup if present).
  */
-export async function createShortCodeForCairn(params: {
-  cairnUri: string;
-  creatorDid: string;
-  creatorHandle: string;
-  cairnName: string;
-}): Promise<string> {
+export async function deleteShortCode(code: string): Promise<void> {
+  const existing = await lookupShortCode(code);
+  const redis = getRedis();
+  if (!redis) {
+    memoryCodes.delete(code);
+    if (existing?.cairnUri) {
+      memoryUriToCode.delete(existing.cairnUri);
+    }
+    return;
+  }
+  const deletions: Promise<unknown>[] = [redis.del(`${SHORT_CODE_PREFIX}:${code}`)];
+  if (existing?.cairnUri) {
+    deletions.push(redis.del(`${SHORT_CODE_URI_PREFIX}:${existing.cairnUri}`));
+  }
+  await Promise.all(deletions);
+}
+
+/**
+ * Delete the short code and reverse lookup associated with a cairn URI (e.g., on cairn deletion).
+ */
+export async function deleteShortCodeForCairn(cairnUri: string): Promise<void> {
+  const code = await lookupShortCodeByUri(cairnUri);
+  const redis = getRedis();
+  if (!redis) {
+    memoryUriToCode.delete(cairnUri);
+    if (code) {
+      memoryCodes.delete(code);
+    }
+    return;
+  }
+  const deletions: Promise<unknown>[] = [
+    redis.del(`${SHORT_CODE_URI_PREFIX}:${cairnUri}`),
+  ];
+  if (code) {
+    deletions.push(redis.del(`${SHORT_CODE_PREFIX}:${code}`));
+  }
+  await Promise.all(deletions);
+}
+
+/**
+ * Return the existing short code for a cairn URI, or generate and store a new one.
+ */
+export async function getOrCreateShortCodeForCairn(
+  params: CreateShortCodeParams
+): Promise<string> {
+  const existingCode = await lookupShortCodeByUri(params.cairnUri);
+  if (existingCode) {
+    const existingData = await lookupShortCode(existingCode);
+    if (existingData) {
+      return existingCode;
+    }
+  }
+
   const code = await generateUniqueShortCode();
   await storeShortCode(code, {
     ...params,
     createdAt: new Date().toISOString(),
   });
   return code;
+}
+
+/**
+ * Generate and store a short code for a cairn (idempotent via reverse lookup).
+ */
+export async function createShortCodeForCairn(
+  params: CreateShortCodeParams
+): Promise<string> {
+  return getOrCreateShortCodeForCairn(params);
 }

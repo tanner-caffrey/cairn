@@ -1,11 +1,11 @@
 {
   "lexicon": 1,
-  "id": "garden.cairn.blessing",
+  "id": "garden.cairn.charm",
   "defs": {
     "main": {
       "type": "record",
       "key": "literal:self",
-      "description": "The current blessing a user carries — only one at a time",
+      "description": "The current charm a user carries — only one at a time",
       "record": {
         "type": "object",
         "required": ["cairn", "receivedAt"],
@@ -13,44 +13,39 @@
           "cairn": {
             "type": "string",
             "format": "at-uri",
-            "description": "Reference to the cairn that granted this blessing"
+            "description": "Reference to the cairn that granted this charm"
           },
           "visit": {
             "type": "string",
             "format": "at-uri",
-            "description": "Reference to the visit that triggered this blessing"
+            "description": "Reference to the visit that triggered this charm"
           },
           "token": {
             "type": "string",
             "format": "at-uri",
-            "description": "Reference to the token that triggered this blessing (if applicable)"
+            "description": "Reference to the token that triggered this charm (if applicable)"
           },
           "content": {
             "type": "ref",
-            "ref": "#blessingContent",
-            "description": "The blessing content"
-          },
-          "visibility": {
-            "type": "string",
-            "knownValues": ["private", "public"],
-            "description": "Whether this blessing is publicly visible"
+            "ref": "#charmContent",
+            "description": "The charm content"
           },
           "receivedAt": {
             "type": "string",
             "format": "datetime",
-            "description": "When the blessing was received"
+            "description": "When the charm was received"
           }
         }
       }
     },
-    "blessingContent": {
+    "charmContent": {
       "type": "object",
-      "description": "The content of a blessing",
+      "description": "The content of a charm",
       "properties": {
         "text": {
           "type": "string",
           "maxLength": 500,
-          "description": "The blessing text"
+          "description": "The charm text"
         },
         "symbol": {
           "type": "string",

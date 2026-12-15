@@ -109,7 +109,7 @@ export function LoginForm({ mockAvailable }: Props) {
           style={{
             marginTop: "var(--space-4)",
             paddingTop: "var(--space-4)",
-            borderTop: "1px solid var(--color-border)",
+            borderTop: "1px solid var(--color-bg-deep)",
           }}
         >
           <Button

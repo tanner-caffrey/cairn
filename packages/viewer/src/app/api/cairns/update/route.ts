@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseAtUri } from "@cairn-garden/sdk";
 import { getCairnAgent, getSession } from "@/lib/session";
+import { resolveDidToHandle } from "@/lib/pds";
+import { indexCairn } from "@/lib/discovery";
 
 export async function POST(request: NextRequest) {
   const [cairnAgent, session] = await Promise.all([
@@ -21,22 +24,26 @@ export async function POST(request: NextRequest) {
       imageAlt,
       tags,
       visibility,
-      location,
       moderation,
       tokenConfig,
-      blessingConfig,
+      charmConfig,
       theme,
     } = body;
 
-    if (!cairnUri) {
+    if (!cairnUri || typeof cairnUri !== "string") {
       return NextResponse.json(
         { error: "Cairn URI is required" },
         { status: 400 }
       );
     }
 
-    // Verify the user owns this cairn
-    const creatorDid = cairnUri.split("/")[2];
+    let creatorDid: string;
+    try {
+      creatorDid = parseAtUri(cairnUri).repo;
+    } catch {
+      return NextResponse.json({ error: "Invalid cairn URI" }, { status: 400 });
+    }
+
     if (creatorDid !== session.did) {
       return NextResponse.json(
         { error: "You can only update your own cairns" },
@@ -51,11 +58,20 @@ export async function POST(request: NextRequest) {
       imageAlt,
       tags,
       visibility,
-      location,
       moderation,
       tokenConfig,
-      blessingConfig,
+      charmConfig,
       theme,
+    });
+
+    const creatorHandle =
+      session.handle ||
+      (await resolveDidToHandle(session.did)) ||
+      session.did;
+
+    // Refresh discovery index (automatically removes from public set if switched to unlisted)
+    await indexCairn(updatedCairn, creatorHandle).catch((err) => {
+      console.error("Failed to refresh cairn index after update:", err);
     });
 
     return NextResponse.json({

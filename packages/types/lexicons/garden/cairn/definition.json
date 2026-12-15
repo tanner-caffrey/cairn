@@ -51,11 +51,6 @@
             "default": "public",
             "description": "Cairn visibility (default: public)"
           },
-          "location": {
-            "type": "ref",
-            "ref": "#locationConfig",
-            "description": "Optional location information"
-          },
           "moderation": {
             "type": "ref",
             "ref": "#moderationConfig",
@@ -66,10 +61,10 @@
             "ref": "#tokenConfig",
             "description": "Configuration for tokens left at this cairn"
           },
-          "blessingConfig": {
+          "charmConfig": {
             "type": "ref",
-            "ref": "#blessingConfig",
-            "description": "Blessing configuration for this cairn"
+            "ref": "#charmConfig",
+            "description": "Charm configuration for this cairn"
           },
           "theme": {
             "type": "ref",
@@ -79,41 +74,8 @@
           "createdAt": {
             "type": "string",
             "format": "datetime",
-            "description": "When the cairn was planted"
+            "description": "When the cairn was raised"
           }
-        }
-      }
-    },
-    "locationConfig": {
-      "type": "object",
-      "description": "Location information for a cairn",
-      "properties": {
-        "label": {
-          "type": "string",
-          "maxLength": 256,
-          "description": "Human-readable location label"
-        },
-        "coordinates": {
-          "type": "ref",
-          "ref": "#coordinates",
-          "description": "Geographic coordinates"
-        }
-      }
-    },
-    "coordinates": {
-      "type": "object",
-      "description": "Geographic coordinates",
-      "required": ["lat", "lng"],
-      "properties": {
-        "lat": {
-          "type": "string",
-          "maxLength": 32,
-          "description": "Latitude as decimal string (e.g. '40.7128')"
-        },
-        "lng": {
-          "type": "string",
-          "maxLength": 32,
-          "description": "Longitude as decimal string (e.g. '-74.0060')"
         }
       }
     },
@@ -145,15 +107,15 @@
         },
         "allowImage": {
           "type": "boolean",
-          "description": "Whether image tokens are allowed (default: true)"
+          "description": "Whether image tokens are allowed (default: false)"
         },
         "allowLink": {
           "type": "boolean",
-          "description": "Whether link tokens are allowed (default: true)"
+          "description": "Whether link tokens are allowed (default: false)"
         },
         "visitorChoosesSymbol": {
           "type": "boolean",
-          "description": "Whether visitors can choose their own symbol (default: false)"
+          "description": "Whether visitors can choose their own symbol (default: true)"
         },
         "prompt": {
           "type": "string",
@@ -162,28 +124,28 @@
         }
       }
     },
-    "blessingConfig": {
+    "charmConfig": {
       "type": "object",
-      "description": "Configuration for blessings granted by this cairn",
+      "description": "Configuration for charms granted by this cairn",
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "Whether this cairn grants blessings"
+          "description": "Whether this cairn grants charms"
         },
         "trigger": {
           "type": "string",
           "knownValues": ["on-visit", "on-token", "on-either"],
-          "description": "When the blessing is granted"
+          "description": "When the charm is granted"
         },
         "text": {
           "type": "string",
           "maxLength": 500,
-          "description": "The blessing text visitors receive"
+          "description": "The charm text visitors receive"
         },
         "symbol": {
           "type": "string",
           "maxLength": 10,
-          "description": "Emoji or symbol representing the blessing"
+          "description": "Emoji or symbol representing the charm"
         }
       }
     },
@@ -193,7 +155,7 @@
       "properties": {
         "preset": {
           "type": "string",
-          "knownValues": ["trail-dark", "quiet-light", "twilight", "forest"],
+          "knownValues": ["trail-dark", "hearth", "quiet-light", "twilight", "forest"],
           "description": "Preset theme name"
         },
         "backgroundColor": {

@@ -1,36 +1,52 @@
-import type {
-  CairnRecord,
-  BlessingRecord,
-  HistoryRecord,
-  VisitRecord,
-  TokenRecord,
-  ListRecordsResponse,
-  CreateCairnInput,
-  UpdateCairnInput,
-  LeaveTokenInput,
-  BlobRef,
+import {
+  tokenUriToRkey,
+  type CairnRecord,
+  type CharmRecord,
+  type HistoryRecord,
+  type VisitRecord,
+  type TokenRecord,
+  type TokenDisplayRecord,
+  type TokenDisplayStatus,
+  type ListRecordsResponse,
+  type CreateCairnInput,
+  type UpdateCairnInput,
+  type LeaveTokenInput,
+  type BlobRef,
 } from "@cairn-garden/sdk";
 import {
   MOCK_USER,
-  MOCK_CAIRNS,
-  MOCK_BLESSING,
+  MOCK_ALL_CAIRNS,
+  MOCK_CHARM,
   MOCK_HISTORY,
   MOCK_VISITS,
   MOCK_TOKENS,
+  MOCK_COMMUNITY_TOKENS,
+  MOCK_TOKEN_DISPLAYS,
+  resolveMockHandleToDid,
 } from "./mock-data";
 
 export class MockCairnAgent {
-  private cairns: CairnRecord[] = [...MOCK_CAIRNS];
-  private blessing: BlessingRecord | null = MOCK_BLESSING;
+  private cairns: CairnRecord[] = [...MOCK_ALL_CAIRNS];
+  private charm: CharmRecord | null = MOCK_CHARM;
   private history: HistoryRecord[] = [...MOCK_HISTORY];
   private visits: VisitRecord[] = [...MOCK_VISITS];
   private tokens: TokenRecord[] = [...MOCK_TOKENS];
+  private communityTokens: TokenRecord[] = [...MOCK_COMMUNITY_TOKENS];
+  private tokenDisplays: TokenDisplayRecord[] = [...MOCK_TOKEN_DISPLAYS];
 
   get did(): string {
     return MOCK_USER.did;
   }
 
   async getCairn(handleOrDid: string, name: string): Promise<CairnRecord | null> {
+    const resolvedDid = resolveMockHandleToDid(handleOrDid);
+    if (resolvedDid) {
+      const cairn = this.cairns.find(
+        (c) =>
+          c.uri.startsWith(`at://${resolvedDid}/`) && c.value.name === name
+      );
+      return cairn ?? null;
+    }
     const cairn = this.cairns.find((c) => c.value.name === name);
     return cairn ?? null;
   }
@@ -41,26 +57,56 @@ export class MockCairnAgent {
   }
 
   async listCairns(
-    _handleOrDid: string,
+    handleOrDid: string,
     options?: { limit?: number; cursor?: string }
   ): Promise<ListRecordsResponse<CairnRecord>> {
     const limit = options?.limit ?? 50;
+    const resolvedDid = resolveMockHandleToDid(handleOrDid) ?? handleOrDid;
+    const matching = this.cairns.filter((c) =>
+      c.uri.startsWith(`at://${resolvedDid}/`)
+    );
     return {
-      records: this.cairns.slice(0, limit),
+      records: matching.slice(0, limit),
       cursor: undefined,
     };
   }
 
-  async uploadImage(_data: Uint8Array, mimeType: string): Promise<BlobRef> {
+  /** Helper for mock-mode discovery & cross-repo resolution. */
+  listAllCairns(): CairnRecord[] {
+    return [...this.cairns];
+  }
+
+  /** Helper for mock-mode discovery of all tokens (own + community) for a cairn. */
+  listTokensForCairn(cairnUri: string): TokenRecord[] {
+    return [...this.tokens, ...this.communityTokens].filter(
+      (t) => t.value.cairn === cairnUri
+    );
+  }
+
+  /** Helper for mock-mode visit count of a cairn. */
+  listVisitsForCairn(cairnUri: string): VisitRecord[] {
+    return this.visits.filter((v) => v.value.cairn === cairnUri);
+  }
+
+  async uploadImage(data: Uint8Array, mimeType: string): Promise<BlobRef> {
     return {
       $type: "blob",
       ref: { $link: `mock-cid-${Date.now()}` },
       mimeType,
-      size: _data.length,
+      size: data.length,
     };
   }
 
   async createCairn(input: CreateCairnInput): Promise<CairnRecord> {
+    const existing = this.cairns.find(
+      (c) =>
+        c.uri.startsWith(`at://${MOCK_USER.did}/`) &&
+        c.value.name === input.name
+    );
+    if (existing) {
+      throw new Error(`A cairn with name "${input.name}" already exists`);
+    }
+
     const rkey = `mock-${Date.now()}`;
     const record: CairnRecord = {
       uri: `at://${MOCK_USER.did}/garden.cairn.definition/${rkey}`,
@@ -74,10 +120,9 @@ export class MockCairnAgent {
         imageAlt: input.imageAlt,
         tags: input.tags,
         visibility: input.visibility,
-        location: input.location,
         moderation: input.moderation,
         tokenConfig: input.tokenConfig,
-        blessingConfig: input.blessingConfig,
+        charmConfig: input.charmConfig,
         theme: input.theme,
         createdAt: new Date().toISOString(),
       },
@@ -91,6 +136,9 @@ export class MockCairnAgent {
     if (index === -1) {
       throw new Error("Cairn not found");
     }
+    if (!uri.startsWith(`at://${MOCK_USER.did}/`)) {
+      throw new Error("Cannot update cairn owned by another user");
+    }
 
     const existing = this.cairns[index];
     const updatedRecord: CairnRecord = {
@@ -100,20 +148,36 @@ export class MockCairnAgent {
         ...existing.value,
         title: input.title ?? existing.value.title,
         description: input.description ?? existing.value.description,
-        imagery: input.imagery === null ? undefined : (input.imagery ?? existing.value.imagery),
-        imageAlt: input.imageAlt === null ? undefined : (input.imageAlt ?? existing.value.imageAlt),
+        imagery:
+          input.imagery === null
+            ? undefined
+            : (input.imagery ?? existing.value.imagery),
+        imageAlt:
+          input.imageAlt === null
+            ? undefined
+            : (input.imageAlt ?? existing.value.imageAlt),
         tags: input.tags ?? existing.value.tags,
         visibility: input.visibility ?? existing.value.visibility,
-        location: input.location === null ? undefined : (input.location ?? existing.value.location),
         moderation: input.moderation ?? existing.value.moderation,
         tokenConfig: input.tokenConfig ?? existing.value.tokenConfig,
-        blessingConfig: input.blessingConfig ?? existing.value.blessingConfig,
+        charmConfig: input.charmConfig ?? existing.value.charmConfig,
         theme: input.theme ?? existing.value.theme,
       },
     };
 
     this.cairns[index] = updatedRecord;
     return updatedRecord;
+  }
+
+  async deleteCairn(uri: string): Promise<void> {
+    if (!uri.startsWith(`at://${MOCK_USER.did}/`)) {
+      throw new Error("Cannot delete cairn owned by another user");
+    }
+    const index = this.cairns.findIndex((c) => c.uri === uri);
+    if (index === -1) {
+      throw new Error("Cairn not found");
+    }
+    this.cairns.splice(index, 1);
   }
 
   async visit(cairnUri: string): Promise<VisitRecord> {
@@ -128,24 +192,14 @@ export class MockCairnAgent {
       },
     };
     this.visits.unshift(record);
-
-    // Check blessing on visit
-    const cairn = await this.getCairnByUri(cairnUri);
-    if (
-      cairn?.value.blessingConfig?.enabled &&
-      (cairn.value.blessingConfig.trigger === "on-visit" ||
-        cairn.value.blessingConfig.trigger === "on-either")
-    ) {
-      await this.acceptBlessing(cairnUri, record.uri, {
-        text: cairn.value.blessingConfig.text,
-        symbol: cairn.value.blessingConfig.symbol,
-      });
-    }
-
     return record;
   }
 
-  async leaveToken(cairnUri: string, visitUri: string, input: LeaveTokenInput = {}): Promise<TokenRecord> {
+  async leaveToken(
+    cairnUri: string,
+    visitUri: string,
+    input: LeaveTokenInput = {}
+  ): Promise<TokenRecord> {
     const rkey = `mock-token-${Date.now()}`;
     const record: TokenRecord = {
       uri: `at://${MOCK_USER.did}/garden.cairn.token/${rkey}`,
@@ -159,63 +213,66 @@ export class MockCairnAgent {
       },
     };
     this.tokens.unshift(record);
-
-    // Check blessing on token
-    const cairn = await this.getCairnByUri(cairnUri);
-    if (
-      cairn?.value.blessingConfig?.enabled &&
-      (cairn.value.blessingConfig.trigger === "on-token" ||
-        cairn.value.blessingConfig.trigger === "on-either")
-    ) {
-      await this.acceptBlessing(cairnUri, visitUri, {
-        text: cairn.value.blessingConfig.text,
-        symbol: cairn.value.blessingConfig.symbol,
-      }, record.uri);
-    }
-
     return record;
   }
 
-  async acceptBlessing(
+  async acceptCharm(
     cairnUri: string,
     visitUri: string,
-    blessingContent: { text?: string; symbol?: string },
+    charmContent: { text?: string; symbol?: string },
     tokenUri?: string
   ): Promise<void> {
-    if (this.blessing) {
+    if (this.charm) {
       this.history.unshift({
         uri: `at://${MOCK_USER.did}/garden.cairn.history/${Date.now()}`,
         cid: `mock-history-cid-${Date.now()}`,
         value: {
           $type: "garden.cairn.history",
-          cairn: this.blessing.value.cairn,
-          content: this.blessing.value.content,
-          receivedAt: this.blessing.value.receivedAt,
+          cairn: this.charm.value.cairn,
+          content: this.charm.value.content,
+          receivedAt: this.charm.value.receivedAt,
         },
       });
     }
-    this.blessing = {
-      uri: `at://${MOCK_USER.did}/garden.cairn.blessing/self`,
-      cid: `mock-blessing-cid-${Date.now()}`,
+    this.charm = {
+      uri: `at://${MOCK_USER.did}/garden.cairn.charm/self`,
+      cid: `mock-charm-cid-${Date.now()}`,
       value: {
-        $type: "garden.cairn.blessing",
+        $type: "garden.cairn.charm",
         cairn: cairnUri,
         visit: visitUri,
         token: tokenUri,
         content: {
-          text: blessingContent.text,
-          symbol: blessingContent.symbol,
+          text: charmContent.text,
+          symbol: charmContent.symbol,
         },
         receivedAt: new Date().toISOString(),
       },
     };
   }
 
-  async getBlessing(): Promise<BlessingRecord | null> {
-    return this.blessing;
+  async setDownCharm(): Promise<void> {
+    if (!this.charm) {
+      return;
+    }
+    this.history.unshift({
+      uri: `at://${MOCK_USER.did}/garden.cairn.history/${Date.now()}`,
+      cid: `mock-history-cid-${Date.now()}`,
+      value: {
+        $type: "garden.cairn.history",
+        cairn: this.charm.value.cairn,
+        content: this.charm.value.content,
+        receivedAt: this.charm.value.receivedAt,
+      },
+    });
+    this.charm = null;
   }
 
-  async getBlessingHistory(
+  async getCharm(): Promise<CharmRecord | null> {
+    return this.charm;
+  }
+
+  async getCharmHistory(
     options?: { limit?: number; cursor?: string }
   ): Promise<ListRecordsResponse<HistoryRecord>> {
     const limit = options?.limit ?? 50;
@@ -223,6 +280,52 @@ export class MockCairnAgent {
       records: this.history.slice(0, limit),
       cursor: undefined,
     };
+  }
+
+  async setTokenDisplay(
+    cairnUri: string,
+    tokenUri: string,
+    status: TokenDisplayStatus
+  ): Promise<TokenDisplayRecord> {
+    if (!cairnUri.startsWith(`at://${MOCK_USER.did}/`)) {
+      throw new Error("Cannot moderate tokens on a cairn owned by another user");
+    }
+    const rkey = tokenUriToRkey(tokenUri);
+    const uri = `at://${MOCK_USER.did}/garden.cairn.tokenDisplay/${rkey}`;
+    const record: TokenDisplayRecord = {
+      uri,
+      cid: `mock-display-cid-${Date.now()}`,
+      value: {
+        $type: "garden.cairn.tokenDisplay",
+        cairn: cairnUri,
+        token: tokenUri,
+        status,
+        updatedAt: new Date().toISOString(),
+      },
+    };
+
+    const existingIdx = this.tokenDisplays.findIndex(
+      (d) => d.value.token === tokenUri
+    );
+    if (existingIdx >= 0) {
+      this.tokenDisplays[existingIdx] = record;
+    } else {
+      this.tokenDisplays.unshift(record);
+    }
+
+    return record;
+  }
+
+  async listTokenDisplays(
+    handleOrDid: string,
+    cairnUri?: string
+  ): Promise<TokenDisplayRecord[]> {
+    const resolvedDid = resolveMockHandleToDid(handleOrDid) ?? handleOrDid;
+    return this.tokenDisplays.filter(
+      (d) =>
+        d.uri.startsWith(`at://${resolvedDid}/`) &&
+        (!cairnUri || d.value.cairn === cairnUri)
+    );
   }
 
   async getVisits(
@@ -247,7 +350,9 @@ export class MockCairnAgent {
 }
 
 // Use globalThis to persist across Next.js hot reloads in dev
-const globalForMock = globalThis as unknown as { mockCairnAgent?: MockCairnAgent };
+const globalForMock = globalThis as unknown as {
+  mockCairnAgent?: MockCairnAgent;
+};
 
 export function getMockCairnAgent(): MockCairnAgent {
   if (!globalForMock.mockCairnAgent) {

@@ -32,8 +32,9 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@atproto/oauth-client-browser": "^0.3.0",
-    "@atproto/oauth-client-node": "^0.3.0"
+    "@atproto/jwk-jose": "^0.3.0",
+    "@atproto/oauth-client-browser": "^0.6.0",
+    "@atproto/oauth-client-node": "^0.6.0"
   },
   "devDependencies": {
     "tsup": "^8.0.0",

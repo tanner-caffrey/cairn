@@ -2,11 +2,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding: var(--space-4) 0;
+  padding: var(--space-4) 0 var(--space-12);
 }
 
 .header {
-  margin-bottom: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .title {
@@ -14,11 +16,32 @@
   color: var(--cairn-text, var(--color-text));
 }
 
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
 .creator {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--cairn-accent, var(--color-text-muted));
-  margin: var(--space-2) 0 0;
+  margin: 0;
+}
+
+.counts {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-accent, var(--color-text-muted));
+  opacity: 0.85;
+  margin: 0;
+}
+
+.navActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .imagery {
@@ -35,7 +58,8 @@
   color: var(--cairn-text, var(--color-text));
   line-height: 1.7;
   margin: 0;
-  opacity: 0.85;
+  opacity: 0.88;
+  white-space: pre-wrap;
 }
 
 .tags {
@@ -44,26 +68,25 @@
   gap: var(--space-2);
 }
 
-.location {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--cairn-accent, var(--color-text-muted));
-  margin: 0;
-}
-
-.blessingInfo {
+.charmInfo {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4);
   border: 1px solid var(--cairn-accent, var(--color-bg-deep));
+  border-color: color-mix(
+    in srgb,
+    var(--cairn-accent, var(--color-bg-deep)) 45%,
+    transparent
+  );
 }
 
-.blessingSymbol {
+.charmSymbol {
   font-size: var(--text-2xl);
+  line-height: 1;
 }
 
-.blessingLabel {
+.charmLabel {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--cairn-accent, var(--color-text-muted));
@@ -72,18 +95,149 @@
   margin: 0 0 var(--space-1);
 }
 
-.blessingText {
+.charmText {
   margin: 0;
+  color: var(--cairn-text, var(--color-text));
 }
 
 .interactionArea {
-  padding: var(--space-4) 0;
+  padding-top: var(--space-4);
   border-top: 1px solid var(--cairn-accent, var(--color-bg-deep));
+  border-top-color: color-mix(
+    in srgb,
+    var(--cairn-accent, var(--color-bg-deep)) 35%,
+    transparent
+  );
 }
 
-.creatorLinks {
+.tokensSection {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--cairn-accent, var(--color-bg-deep));
+  border-top-color: color-mix(
+    in srgb,
+    var(--cairn-accent, var(--color-bg-deep)) 35%,
+    transparent
+  );
+}
+
+.sectionHeading {
+  font-size: var(--text-lg);
+  color: var(--cairn-text, var(--color-text));
+  margin: 0;
+}
+
+.tokenList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tokenCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--cairn-accent, var(--color-bg-deep));
+  border-color: color-mix(
+    in srgb,
+    var(--cairn-accent, var(--color-bg-deep)) 30%,
+    transparent
+  );
+}
+
+.tokenHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tokenAuthorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tokenSymbol {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-accent, var(--color-accent));
+  letter-spacing: 0.02em;
+}
+
+.tokenMeta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-accent, var(--color-text-muted));
+  opacity: 0.85;
+}
+
+.pendingBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-text, var(--color-text));
+  border: 1px solid var(--cairn-accent, var(--color-accent));
+  letter-spacing: 0.02em;
+}
+
+.tokenText {
+  margin: 0;
+  color: var(--cairn-text, var(--color-text));
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tokenImage {
+  max-width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+  display: block;
+  border: 1px solid var(--cairn-accent, var(--color-bg-deep));
+  border-color: color-mix(
+    in srgb,
+    var(--cairn-accent, var(--color-bg-deep)) 28%,
+    transparent
+  );
+}
+
+.tokenLink {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--cairn-accent, var(--color-accent));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.emptyTokens {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--cairn-accent, var(--color-text-muted));
+  opacity: 0.8;
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   padding-top: var(--space-4);
   border-top: 1px solid var(--cairn-accent, var(--color-bg-deep));
+  border-top-color: color-mix(
+    in srgb,
+    var(--cairn-accent, var(--color-bg-deep)) 35%,
+    transparent
+  );
 }
