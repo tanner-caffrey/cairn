@@ -22,5 +22,9 @@
 			"database_id": "87cd153a-4f25-4129-8ee8-4975a81a7e62",
 			"migrations_dir": "migrations"
 		}
+	],
+	"routes": [
+		{ "pattern": "cairn.garden", "custom_domain": true },
+		{ "pattern": "www.cairn.garden", "custom_domain": true }
 	]
 }
