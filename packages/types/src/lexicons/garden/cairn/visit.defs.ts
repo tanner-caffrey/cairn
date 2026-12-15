@@ -19,6 +19,11 @@ type Main = { $type: "garden.cairn.visit";
   "cairn":l.AtUriString;
 
   /**
+   * Optional personal reflection recorded with a private journal visit
+   */
+  "reflection"?:string;
+
+  /**
    * When the visit occurred
    */
   "createdAt":l.DatetimeString };
@@ -26,7 +31,7 @@ type Main = { $type: "garden.cairn.visit";
 export type { Main };
 
 /** A record of visiting a cairn, stored in the visitor's repo */
-const main = /*#__PURE__*/ l.record<"tid", Main>("tid", $nsid, /*#__PURE__*/ l.object({"cairn":/*#__PURE__*/ l.string({"format":"at-uri"}),"createdAt":/*#__PURE__*/ l.string({"format":"datetime"})}));
+const main = /*#__PURE__*/ l.record<"tid", Main>("tid", $nsid, /*#__PURE__*/ l.object({"cairn":/*#__PURE__*/ l.string({"format":"at-uri"}),"reflection":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":2000})),"createdAt":/*#__PURE__*/ l.string({"format":"datetime"})}));
 
 export { main };
 

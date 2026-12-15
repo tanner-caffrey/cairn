@@ -1,18 +1,27 @@
 import { JoseKey } from '@atproto/jwk-jose'
 import { NodeOAuthClient } from '@atproto/oauth-client-node'
 import type {
+  NodeOAuthClientOptions,
   NodeSavedSession,
   NodeSavedState,
   RuntimeLock,
 } from '@atproto/oauth-client-node'
-import { CAIRN_OAUTH_SCOPE } from './types.js'
+import {
+  CAIRN_OAUTH_SCOPE,
+  CAIRN_SPACES_OAUTH_SCOPE,
+  CAIRN_FULL_OAUTH_SCOPE,
+} from './types.js'
 import type {
   CairnOAuthClientConfig,
   CairnOAuthSession,
   SignInOptions,
 } from './types.js'
 
-export { CAIRN_OAUTH_SCOPE }
+export {
+  CAIRN_OAUTH_SCOPE,
+  CAIRN_SPACES_OAUTH_SCOPE,
+  CAIRN_FULL_OAUTH_SCOPE,
+}
 export type { CairnOAuthClientConfig, CairnOAuthSession, SignInOptions }
 export type { NodeSavedSession, NodeSavedState, RuntimeLock }
 
@@ -41,6 +50,125 @@ export interface CairnNodeOAuthClientOptions extends CairnOAuthClientConfig {
   clientName?: string
   /** Client application homepage URI */
   clientUri?: string
+  /**
+   * Optional handle resolver (or XRPC base URL). Defaults to a Web-fetch
+   * resolver (DoH + `.well-known/atproto-did` + public XRPC fallback) so
+   * `NodeOAuthClient` runs cleanly in both Node.js and Cloudflare Workers (`workerd`).
+   */
+  handleResolver?: NodeOAuthClientOptions['handleResolver']
+  /** Optional custom fetch implementation passed to NodeOAuthClient and handle resolution */
+  fetch?: typeof globalThis.fetch
+}
+
+const VALID_DID_RE = /^did:(plc:[a-z2-7]{24}|web:[a-z0-9-]+(\.[a-z0-9-]+)+)$/i
+
+type ResolvedDid = `did:plc:${string}` | `did:web:${string}`
+
+function asValidDid(value: unknown): ResolvedDid | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return VALID_DID_RE.test(trimmed) ? (trimmed as ResolvedDid) : null
+}
+
+function combineSignals(
+  timeoutMs: number,
+  external?: AbortSignal
+): AbortSignal {
+  const timeoutSignal = AbortSignal.timeout(timeoutMs)
+  if (!external) return timeoutSignal
+  if (typeof AbortSignal.any === 'function') {
+    return AbortSignal.any([external, timeoutSignal])
+  }
+  return external
+}
+
+/**
+ * Web-fetch-only ATProto HandleResolver compatible with Cloudflare Workers (`workerd`)
+ * and Node.js without relying on Node `dns` sockets or `undici` unicast dispatchers.
+ *
+ * Resolution order:
+ * 1. Cloudflare DNS-over-HTTPS `_atproto.<handle>` TXT record
+ * 2. HTTPS `https://<handle>/.well-known/atproto-did`
+ * 3. Public Bluesky XRPC `com.atproto.identity.resolveHandle` fallback
+ */
+export function createFetchHandleResolver(
+  fetchImpl: typeof globalThis.fetch = globalThis.fetch
+): NonNullable<Exclude<NodeOAuthClientOptions['handleResolver'], string | URL>> {
+  return {
+    async resolve(handle: string, options?: { signal?: AbortSignal }): Promise<ResolvedDid | null> {
+      const normalized = handle.trim().toLowerCase().replace(/^@/, '')
+      if (!normalized || !normalized.includes('.')) {
+        return null
+      }
+
+      if (options?.signal?.aborted) {
+        throw options.signal.reason ?? new Error('Handle resolution aborted')
+      }
+
+      // 1. DNS-over-HTTPS TXT lookup (_atproto.<handle>)
+      try {
+        const dohRes = await fetchImpl(
+          `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(`_atproto.${normalized}`)}&type=TXT`,
+          {
+            headers: { Accept: 'application/dns-json' },
+            signal: combineSignals(4000, options?.signal),
+          }
+        )
+        if (dohRes.ok) {
+          const data = (await dohRes.json()) as {
+            Answer?: Array<{ data?: string }>
+          }
+          for (const answer of data.Answer ?? []) {
+            const raw = (answer.data ?? '').replace(/^"|"$/g, '').trim()
+            if (raw.startsWith('did=')) {
+              const did = asValidDid(raw.slice('did='.length))
+              if (did) return did
+            }
+          }
+        }
+      } catch {
+        if (options?.signal?.aborted) throw options.signal.reason
+      }
+
+      // 2. HTTPS .well-known/atproto-did
+      try {
+        const wellKnownRes = await fetchImpl(
+          `https://${normalized}/.well-known/atproto-did`,
+          {
+            headers: { Accept: 'text/plain' },
+            signal: combineSignals(4000, options?.signal),
+          }
+        )
+        if (wellKnownRes.ok) {
+          const text = await wellKnownRes.text()
+          const did = asValidDid(text.split(/\r?\n/)[0])
+          if (did) return did
+        }
+      } catch {
+        if (options?.signal?.aborted) throw options.signal.reason
+      }
+
+      // 3. Public XRPC fallback
+      try {
+        const xrpcRes = await fetchImpl(
+          `https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle=${encodeURIComponent(normalized)}`,
+          {
+            headers: { Accept: 'application/json' },
+            signal: combineSignals(4000, options?.signal),
+          }
+        )
+        if (xrpcRes.ok) {
+          const data = (await xrpcRes.json()) as { did?: unknown }
+          const did = asValidDid(data.did)
+          if (did) return did
+        }
+      } catch {
+        if (options?.signal?.aborted) throw options.signal.reason
+      }
+
+      return null
+    },
+  }
 }
 
 function extractKid(jwk: string | Record<string, unknown>): string | undefined {
@@ -116,6 +244,8 @@ export class CairnNodeOAuthClient {
       clientMetadata: clientMetadata as never,
       keyset,
       requestLock: config.requestLock,
+      fetch: config.fetch,
+      handleResolver: config.handleResolver ?? createFetchHandleResolver(config.fetch),
       stateStore: {
         async get(key: string) {
           return config.stateStore.get(key)

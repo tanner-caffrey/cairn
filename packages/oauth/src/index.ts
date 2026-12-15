@@ -33,7 +33,11 @@
  *   const session = await oauth.callback(params)
  */
 
-export { CAIRN_OAUTH_SCOPE } from './types.js'
+export {
+  CAIRN_OAUTH_SCOPE,
+  CAIRN_SPACES_OAUTH_SCOPE,
+  CAIRN_FULL_OAUTH_SCOPE,
+} from './types.js'
 export type {
   CairnOAuthClientConfig,
   CairnOAuthSession,

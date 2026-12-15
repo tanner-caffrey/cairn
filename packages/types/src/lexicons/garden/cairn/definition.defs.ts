@@ -44,9 +44,24 @@ type Main = { $type: "garden.cairn.definition";
   "tags"?:(string)[];
 
   /**
-   * Cairn visibility (default: public)
+   * Cairn visibility (default: public; private uses ATProto Spaces)
    */
-  "visibility"?:"public" | "unlisted" | l.UnknownString;
+  "visibility"?:"public" | "unlisted" | "private" | l.UnknownString;
+
+  /**
+   * Whether visitors can leave private tokens visible only to the raiser and themselves
+   */
+  "allowPrivateTokens"?:boolean;
+
+  /**
+   * ATProto Space URI (at:space/...) for invite-only / circle cairns
+   */
+  "spaceUri"?:string;
+
+  /**
+   * ATProto Space URI (at:space/...) for raiser-only private tokens
+   */
+  "privateTokensSpaceUri"?:string;
 
   /**
    * Token moderation settings
@@ -76,7 +91,7 @@ type Main = { $type: "garden.cairn.definition";
 export type { Main };
 
 /** A cairn definition - a digital shrine, memorial, or landmark */
-const main = /*#__PURE__*/ l.record<"tid", Main>("tid", $nsid, /*#__PURE__*/ l.object({"name":/*#__PURE__*/ l.string({"maxLength":128}),"title":/*#__PURE__*/ l.string({"maxLength":300}),"description":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":3000})),"imagery":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.blob({"accept":["image/jpeg","image/png","image/gif","image/webp"],"maxSize":2097152})),"imageAlt":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":500})),"tags":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.array(/*#__PURE__*/ l.string({"maxLength":64}), {"maxLength":10})),"visibility":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.withDefault(/*#__PURE__*/ l.string<{"knownValues":["public","unlisted"]}>(), "public")),"moderation":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.ref<ModerationConfig>((() => moderationConfig) as any)),"tokenConfig":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.ref<TokenConfig>((() => tokenConfig) as any)),"charmConfig":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.ref<CharmConfig>((() => charmConfig) as any)),"theme":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.ref<ThemeConfig>((() => themeConfig) as any)),"createdAt":/*#__PURE__*/ l.string({"format":"datetime"})}));
+const main = /*#__PURE__*/ l.record<"tid", Main>("tid", $nsid, /*#__PURE__*/ l.object({"name":/*#__PURE__*/ l.string({"maxLength":128}),"title":/*#__PURE__*/ l.string({"maxLength":300}),"description":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":3000})),"imagery":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.blob({"accept":["image/jpeg","image/png","image/gif","image/webp"],"maxSize":2097152})),"imageAlt":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":500})),"tags":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.array(/*#__PURE__*/ l.string({"maxLength":64}), {"maxLength":10})),"visibility":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.withDefault(/*#__PURE__*/ l.string<{"knownValues":["public","unlisted","private"]}>(), "public")),"allowPrivateTokens":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.boolean()),"spaceUri":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":512})),"privateTokensSpaceUri":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.string({"maxLength":512})),"moderation":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.ref<ModerationConfig>((() => moderationConfig) as any)),"tokenConfig":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.ref<TokenConfig>((() => tokenConfig) as any)),"charmConfig":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.ref<CharmConfig>((() => charmConfig) as any)),"theme":/*#__PURE__*/ l.optional(/*#__PURE__*/ l.ref<ThemeConfig>((() => themeConfig) as any)),"createdAt":/*#__PURE__*/ l.string({"format":"datetime"})}));
 
 export { main };
 

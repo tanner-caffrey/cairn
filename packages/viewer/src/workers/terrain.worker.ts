@@ -2,9 +2,9 @@
  * Terrain Web Worker. Owns the World for the current seed and answers
  * view and dry-land marker placement requests off the main thread.
  */
-import { generateWorld, generateView, createTerrainNoise } from "@/lib/terrain";
-import type { World, TerrainView } from "@/lib/terrain";
-import { uriToCoords, placeMarkerOnDryLand } from "@/lib/trail";
+import { generateWorld, generateView, createTerrainNoise } from "../lib/terrain";
+import type { World, TerrainView } from "../lib/terrain";
+import { uriToCoords, placeMarkerOnDryLand } from "../lib/trail";
 import type { NoiseFunction2D } from "simplex-noise";
 
 export interface MarkerCoord {

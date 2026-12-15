@@ -23,7 +23,9 @@
   },
   "dependencies": {
     "@atproto/api": "^0.34.0",
-    "@atproto/common-web": "^0.5.22"
+    "@atproto/common-web": "^0.5.22",
+    "@atproto/lex-schema": "^0.4.1",
+    "@atproto/lex-space": "^0.1.2"
   },
   "devDependencies": {
     "tsup": "^8.0.0",

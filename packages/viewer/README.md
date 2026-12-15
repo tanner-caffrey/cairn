@@ -1,45 +1,22 @@
-# Cairn Viewer
+# @cairn-garden/viewer
 
-Web interface for Cairn - digital shrines for prayer, memory, offering, and witness.
+SvelteKit 2 + Svelte 5 web application for **Cairn**, deployed to **Cloudflare Workers** (`@sveltejs/adapter-cloudflare`) with **Cloudflare D1**.
 
 ## Development
 
 ```bash
-# From repo root
-npm install
-npm run dev -w @cairn-garden/viewer
+# Run local Vite dev server (mock mode enabled by default in dev)
+npm run dev
+
+# Apply D1 schema locally for Wrangler preview
+npx wrangler d1 migrations apply cairn-db --local
+
+# Preview production Worker locally with Wrangler
+npm run build && npm run preview
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the app.
+## Configuration
 
-## Environment Variables
+See [`.env.example`](./.env.example) for environment variables and secrets (`OAUTH_PRIVATE_KEY_JWK`, `SESSION_SECRET`, `VIEW_COUNT_SALT`, `ALLOWED_DIDS`, `ALLOWED_HANDLES`, `ADMIN_DIDS`, `BYPASS_ALLOWLIST`, `MOCK_MODE`, `APP_URL`, `ENABLE_SPACES_SCOPE`).
 
-Copy `.env.example` to `.env.local` and configure:
-
-```bash
-cp .env.example .env.local
-```
-
-Required for production:
-- `KV_REST_API_URL` - Upstash Redis URL
-- `KV_REST_API_TOKEN` - Upstash Redis token
-
-Optional:
-- `NEXT_PUBLIC_BASE_URL` - Custom domain URL (e.g., `https://cairn.garden`)
-
-## Deployment
-
-### Vercel
-
-1. Import the repo and set root directory to `packages/viewer`
-2. Add environment variables in Vercel dashboard
-3. Deploy
-
-### Custom Domain
-
-1. Add domain in Vercel dashboard (Settings > Domains)
-2. Configure DNS records as instructed by Vercel
-3. Set `NEXT_PUBLIC_BASE_URL` to `https://yourdomain.com`
-4. Redeploy to apply changes
-
-The OAuth client metadata will automatically use the custom domain for authentication flows.
+D1 binding (`DB`) and observability settings are configured in [`wrangler.jsonc`](./wrangler.jsonc).

@@ -1,13 +1,18 @@
 import type { AtpAgent, Agent } from '@atproto/api'
 import { TID } from '@atproto/common-web'
+import type { SpaceClient } from '@atproto/lex-space'
 import type {
   CairnAgentOptions,
   CreateCairnInput,
   UpdateCairnInput,
   LeaveTokenInput,
+  RecordPrivateVisitOptions,
+  CircleMember,
+  CircleCairnResult,
   CairnRecord,
   VisitRecord,
   TokenRecord,
+  PrivateTokenRecord,
   CharmRecord,
   HistoryRecord,
   TokenDisplayRecord,
@@ -19,10 +24,17 @@ import type {
   CairnCharm,
   CairnHistory,
   CairnTokenDisplay,
+  CairnUserDataExport,
   BlobRef,
   ParsedAtUri,
+  SpaceAccountAgent,
 } from './types.js'
 import { tokenUriToRkey } from './utils.js'
+import {
+  CairnSpacesClient,
+  buildJournalSpaceUri,
+  extractSpaceAgent,
+} from './spaces.js'
 
 const MAX_IMAGE_SIZE = 2 * 1024 * 1024 // 2MB
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
@@ -37,8 +49,9 @@ export const LEXICONS = {
 } as const
 
 /**
- * Parse either a standard AT URI (`at://<repo>/<collection>/<rkey>`)
- * or an ATProto Space URI (`at:space/<authority>/<type>/<skey>`).
+ * Parse a standard AT URI (`at://<repo>/<collection>/<rkey>`),
+ * an ATProto Space URI (`at:space/<authority>/<type>/<skey>`),
+ * or an ATProto Space record URI (`at:space/<authority>/<type>/<skey>/<collection>/<rkey>`).
  */
 export function parseAtUri(uri: string): ParsedAtUri {
   const repoMatch = uri.match(/^at:\/\/([^/]+)\/([^/]+)\/([^/]+)$/)
@@ -49,6 +62,21 @@ export function parseAtUri(uri: string): ParsedAtUri {
       authority: repoMatch[1],
       collection: repoMatch[2],
       rkey: repoMatch[3],
+    }
+  }
+
+  const spaceRecordMatch = uri.match(
+    /^at:space\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)$/
+  )
+  if (spaceRecordMatch) {
+    return {
+      isSpace: true,
+      authority: spaceRecordMatch[1],
+      type: spaceRecordMatch[2],
+      skey: spaceRecordMatch[3],
+      repo: spaceRecordMatch[1],
+      collection: spaceRecordMatch[4],
+      rkey: spaceRecordMatch[5],
     }
   }
 
@@ -70,13 +98,22 @@ export function parseAtUri(uri: string): ParsedAtUri {
 
 export class CairnAgent {
   private agent: Agent | AtpAgent
+  private explicitSpaceAgent?: SpaceAccountAgent
+  private spaceOptions?: SpaceClient.Options
+  private spacesClient: CairnSpacesClient | null = null
 
   constructor(options: CairnAgentOptions) {
     this.agent = options.agent
+    this.explicitSpaceAgent = options.spaceAgent
+    this.spaceOptions = options.spaceOptions
   }
 
   get did(): string | undefined {
-    return this.agent.did ?? ('session' in this.agent ? this.agent.session?.did : undefined)
+    return (
+      this.agent.did ??
+      ('session' in this.agent ? this.agent.session?.did : undefined) ??
+      this.explicitSpaceAgent?.did
+    )
   }
 
   private assertLoggedIn(): string {
@@ -85,6 +122,22 @@ export class CairnAgent {
       throw new Error('Not logged in')
     }
     return did
+  }
+
+  private getSpacesClient(): CairnSpacesClient {
+    if (!this.spacesClient) {
+      const spaceAgent = extractSpaceAgent(this.agent, this.explicitSpaceAgent)
+      if (!spaceAgent) {
+        throw new Error(
+          'ATProto Spaces requires an authenticated OAuthSession or lex-client AccountAgent (pass spaceAgent in CairnAgentOptions)'
+        )
+      }
+      this.spacesClient = new CairnSpacesClient({
+        spaceAgent,
+        spaceOptions: this.spaceOptions,
+      })
+    }
+    return this.spacesClient
   }
 
   private parseAtUri(uri: string): ParsedAtUri {
@@ -125,11 +178,11 @@ export class CairnAgent {
 
   async getCairnByUri(uri: string): Promise<CairnRecord | null> {
     const parsed = this.parseAtUri(uri)
-    if (parsed.collection !== LEXICONS.definition) {
-      throw new Error(`Invalid cairn URI: expected ${LEXICONS.definition}, got ${parsed.collection}`)
-    }
     if (parsed.isSpace) {
       return null
+    }
+    if (parsed.collection !== LEXICONS.definition) {
+      throw new Error(`Invalid cairn URI: expected ${LEXICONS.definition}, got ${parsed.collection}`)
     }
     try {
       const response = await this.agent.com.atproto.repo.getRecord({
@@ -210,6 +263,9 @@ export class CairnAgent {
       imageAlt: input.imageAlt,
       tags: input.tags,
       visibility: input.visibility,
+      allowPrivateTokens: input.allowPrivateTokens,
+      spaceUri: input.spaceUri,
+      privateTokensSpaceUri: input.privateTokensSpaceUri,
       moderation: input.moderation,
       tokenConfig: input.tokenConfig,
       charmConfig: input.charmConfig,
@@ -254,6 +310,12 @@ export class CairnAgent {
       imageAlt: input.imageAlt === null ? undefined : (input.imageAlt ?? existing.value.imageAlt),
       tags: input.tags ?? existing.value.tags,
       visibility: input.visibility ?? existing.value.visibility,
+      allowPrivateTokens: input.allowPrivateTokens ?? existing.value.allowPrivateTokens,
+      spaceUri: input.spaceUri === null ? undefined : (input.spaceUri ?? existing.value.spaceUri),
+      privateTokensSpaceUri:
+        input.privateTokensSpaceUri === null
+          ? undefined
+          : (input.privateTokensSpaceUri ?? existing.value.privateTokensSpaceUri),
       moderation: input.moderation ?? existing.value.moderation,
       tokenConfig: input.tokenConfig ?? existing.value.tokenConfig,
       charmConfig: input.charmConfig ?? existing.value.charmConfig,
@@ -570,6 +632,204 @@ export class CairnAgent {
         value: r.value as unknown as CairnHistory,
       })),
       cursor: response.data.cursor,
+    }
+  }
+
+  // --- ATProto Spaces: 1. Personal Journal Space ---
+
+  async recordPrivateVisit(
+    cairnUri: string,
+    options?: RecordPrivateVisitOptions
+  ): Promise<VisitRecord> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().recordPrivateVisit(cairnUri, options)
+  }
+
+  async listPrivateVisits(): Promise<VisitRecord[]> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().listPrivateVisits()
+  }
+
+  async acceptPrivateCharm(
+    cairnUri: string,
+    visitUri: string,
+    charmConfig: { text?: string; symbol?: string },
+    tokenUri?: string
+  ): Promise<void> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().acceptPrivateCharm(cairnUri, visitUri, charmConfig, tokenUri)
+  }
+
+  async getPrivateCharm(): Promise<CharmRecord | null> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().getPrivateCharm()
+  }
+
+  async setDownPrivateCharm(): Promise<void> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().setDownPrivateCharm()
+  }
+
+  async getPrivateCharmHistory(): Promise<HistoryRecord[]> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().getPrivateCharmHistory()
+  }
+
+  // --- ATProto Spaces: 2. Private Creator Moderation Lists ---
+
+  async setPrivateTokenDisplay(
+    cairnUri: string,
+    tokenUri: string,
+    status: TokenDisplayStatus
+  ): Promise<TokenDisplayRecord> {
+    const did = this.assertLoggedIn()
+    const parsedCairn = this.parseAtUri(cairnUri)
+    if (parsedCairn.repo !== did) {
+      throw new Error('Cannot moderate tokens for a cairn owned by another user')
+    }
+    this.parseAtUri(tokenUri)
+    return this.getSpacesClient().setPrivateTokenDisplay(cairnUri, tokenUri, status)
+  }
+
+  async listPrivateTokenDisplays(cairnUri?: string): Promise<TokenDisplayRecord[]> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().listPrivateTokenDisplays(cairnUri)
+  }
+
+  // --- ATProto Spaces: 3. "For the Raiser's Eyes Only" Private Tokens ---
+
+  async createPrivateTokenSpace(cairnUri: string): Promise<string> {
+    const did = this.assertLoggedIn()
+    const parsedCairn = this.parseAtUri(cairnUri)
+    if (parsedCairn.repo !== did) {
+      throw new Error('Cannot create private token space for a cairn owned by another user')
+    }
+    return this.getSpacesClient().createPrivateTokenSpace(cairnUri)
+  }
+
+  async leavePrivateToken(
+    spaceUri: string,
+    cairnUri: string,
+    content: Record<string, unknown>,
+    visitUri?: string
+  ): Promise<PrivateTokenRecord> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().leavePrivateToken(spaceUri, cairnUri, content, visitUri)
+  }
+
+  async listPrivateTokens(spaceUri: string): Promise<PrivateTokenRecord[]> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().listPrivateTokens(spaceUri)
+  }
+
+  // --- ATProto Spaces: 4. Invite-Only / Circle Cairns ---
+
+  async createCircleCairn(
+    input: CreateCairnInput,
+    memberDids?: string[]
+  ): Promise<CircleCairnResult> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().createCircleCairn(input, memberDids)
+  }
+
+  async addCircleMember(
+    spaceUri: string,
+    did: string,
+    permissions?: { read?: boolean; write?: boolean }
+  ): Promise<CircleMember> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().addCircleMember(spaceUri, did, permissions)
+  }
+
+  async removeCircleMember(spaceUri: string, did: string): Promise<void> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().removeCircleMember(spaceUri, did)
+  }
+
+  async listCircleMembers(spaceUri: string): Promise<CircleMember[]> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().listCircleMembers(spaceUri)
+  }
+
+  async getCircleCairn(spaceUri: string): Promise<CairnRecord | null> {
+    this.assertLoggedIn()
+    return this.getSpacesClient().getCircleCairn(spaceUri)
+  }
+
+  // --- Full Portable User Data Export ---
+
+  private async paginateAll<T>(
+    fetchPage: (cursor?: string) => Promise<ListRecordsResponse<T>>
+  ): Promise<T[]> {
+    const all: T[] = []
+    let cursor: string | undefined
+    const seenCursors = new Set<string>()
+
+    do {
+      const page = await fetchPage(cursor)
+      all.push(...page.records)
+      if (!page.cursor || seenCursors.has(page.cursor)) {
+        break
+      }
+      seenCursors.add(page.cursor)
+      cursor = page.cursor
+    } while (cursor)
+
+    return all
+  }
+
+  async exportUserData(): Promise<CairnUserDataExport> {
+    const did = this.assertLoggedIn()
+
+    const [cairns, visits, tokens, charm, charmHistory, tokenDisplays] = await Promise.all([
+      this.paginateAll((cursor) => this.listCairns(did, { limit: 100, cursor })),
+      this.paginateAll((cursor) => this.getVisits({ limit: 100, cursor })),
+      this.paginateAll((cursor) => this.getTokens({ limit: 100, cursor })),
+      this.getCharm(),
+      this.paginateAll((cursor) => this.getCharmHistory({ limit: 100, cursor })),
+      this.listTokenDisplays(did),
+    ])
+
+    let spacesSupported = false
+    let privateData: CairnUserDataExport['privateData']
+
+    const spaceAgent = extractSpaceAgent(this.agent, this.explicitSpaceAgent)
+    if (spaceAgent) {
+      try {
+        const spaces = this.getSpacesClient()
+        const [privateVisits, privateCharm, privateCharmHistory, privateTokenDisplays] =
+          await Promise.all([
+            spaces.listPrivateVisits(),
+            spaces.getPrivateCharm(),
+            spaces.getPrivateCharmHistory(),
+            spaces.listPrivateTokenDisplays(),
+          ])
+
+        spacesSupported = true
+        privateData = {
+          journalSpaceUri: buildJournalSpaceUri(did),
+          visits: privateVisits,
+          charm: privateCharm,
+          charmHistory: privateCharmHistory,
+          tokenDisplays: privateTokenDisplays,
+        }
+      } catch {
+        // Gracefully skip private Spaces data if PDS or OAuth session does not support Spaces
+        spacesSupported = false
+      }
+    }
+
+    return {
+      exportedAt: new Date().toISOString(),
+      did,
+      cairns,
+      visits,
+      tokens,
+      charm,
+      charmHistory,
+      tokenDisplays,
+      spacesSupported,
+      ...(privateData ? { privateData } : {}),
     }
   }
 }

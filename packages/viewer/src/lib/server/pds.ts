@@ -1,0 +1,280 @@
+import { AtpAgent } from '@atproto/api';
+import { isMockMode, resolveMockDidToHandle, resolveMockHandleToDid } from './mock-data';
+import type { RuntimeEnv } from './env';
+
+const POSITIVE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const NEGATIVE_CACHE_TTL_MS = 60 * 1000; // 1 minute
+const MAX_CACHE_ENTRIES = 1000;
+const FETCH_TIMEOUT_MS = 4000;
+const USER_AGENT = 'cairn.garden/0.2';
+
+interface DidDocument {
+	id?: string;
+	alsoKnownAs?: string[];
+	service?: Array<{
+		id?: string;
+		type?: string;
+		serviceEndpoint?: string;
+	}>;
+}
+
+interface CacheEntry<T> {
+	value: T;
+	expiresAt: number;
+}
+
+const didToHandleCache = new Map<string, CacheEntry<string | null>>();
+const didDocCache = new Map<string, CacheEntry<DidDocument | null>>();
+const handleToDidCache = new Map<string, CacheEntry<string | null>>();
+
+function setBoundedCache<T>(
+	map: Map<string, CacheEntry<T>>,
+	key: string,
+	value: T,
+	ttlMs: number
+): void {
+	if (map.size >= MAX_CACHE_ENTRIES && !map.has(key)) {
+		const oldest = map.keys().next().value;
+		if (oldest !== undefined) {
+			map.delete(oldest);
+		}
+	}
+	map.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+
+function getCached<T>(map: Map<string, CacheEntry<T>>, key: string): T | undefined {
+	const entry = map.get(key);
+	if (!entry) return undefined;
+	if (entry.expiresAt <= Date.now()) {
+		map.delete(key);
+		return undefined;
+	}
+	return entry.value;
+}
+
+const DID_PLC_RE = /^did:plc:[a-z2-7]{24}$/;
+const DID_WEB_RE = /^did:web:[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+
+/**
+ * Resolve a DID document directly via PLC directory or `did:web` HTTPS fetch.
+ * Pure `fetch` implementation so it runs natively on Cloudflare Workers without Node DNS sockets.
+ */
+export async function resolveDidDocument(did: string): Promise<DidDocument | null> {
+	if (!did) return null;
+
+	const cached = getCached(didDocCache, did);
+	if (cached !== undefined) return cached;
+
+	let docUrl: string;
+	if (DID_PLC_RE.test(did)) {
+		docUrl = `https://plc.directory/${encodeURIComponent(did)}`;
+	} else if (DID_WEB_RE.test(did)) {
+		const host = did.slice('did:web:'.length);
+		docUrl = `https://${host}/.well-known/did.json`;
+	} else {
+		return null;
+	}
+
+	try {
+		const res = await fetch(docUrl, {
+			headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+		});
+		if (!res.ok) {
+			setBoundedCache(didDocCache, did, null, NEGATIVE_CACHE_TTL_MS);
+			return null;
+		}
+		const doc = (await res.json()) as DidDocument;
+		if (doc?.id !== did) {
+			setBoundedCache(didDocCache, did, null, NEGATIVE_CACHE_TTL_MS);
+			return null;
+		}
+		setBoundedCache(didDocCache, did, doc, POSITIVE_CACHE_TTL_MS);
+		return doc;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Resolve an ATProto handle to its DID using DNS-over-HTTPS (Cloudflare DoH)
+ * and HTTP `.well-known/atproto-did`, with Slingshot/bsky public API fallback.
+ * Works natively on Cloudflare Workers without Node DNS sockets.
+ */
+export async function resolveHandleToDid(
+	handleOrDid: string,
+	env?: RuntimeEnv | Partial<Env>
+): Promise<string | null> {
+	if (!handleOrDid) return null;
+	if (handleOrDid.startsWith('did:')) return handleOrDid;
+
+	const handle = handleOrDid.trim().toLowerCase().replace(/^@/, '');
+	if (!handle) return null;
+
+	if (isMockMode(env)) {
+		const mockDid = resolveMockHandleToDid(handle);
+		if (mockDid) return mockDid;
+	}
+
+	const cached = getCached(handleToDidCache, handle);
+	if (cached !== undefined) return cached;
+
+	// 1. Try DNS TXT `_atproto.<handle>` via Cloudflare DNS-over-HTTPS
+	try {
+		const dohUrl = `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(`_atproto.${handle}`)}&type=TXT`;
+		const dohRes = await fetch(dohUrl, {
+			headers: { Accept: 'application/dns-json', 'User-Agent': USER_AGENT },
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+		});
+		if (dohRes.ok) {
+			const data = (await dohRes.json()) as { Answer?: Array<{ data?: string }> };
+			for (const answer of data.Answer ?? []) {
+				const raw = (answer.data ?? '').replace(/^"|"$/g, '').trim();
+				if (raw.startsWith('did=')) {
+					const did = raw.slice('did='.length).trim();
+					if (did.startsWith('did:')) {
+						setBoundedCache(handleToDidCache, handle, did, POSITIVE_CACHE_TTL_MS);
+						return did;
+					}
+				}
+			}
+		}
+	} catch {
+		// fall through to HTTP well-known
+	}
+
+	// 2. Try HTTP well-known `https://<handle>/.well-known/atproto-did`
+	try {
+		const wellKnownRes = await fetch(`https://${handle}/.well-known/atproto-did`, {
+			headers: { 'User-Agent': USER_AGENT },
+			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+		});
+		if (wellKnownRes.ok) {
+			const text = (await wellKnownRes.text()).trim();
+			if (text.startsWith('did:')) {
+				setBoundedCache(handleToDidCache, handle, text, POSITIVE_CACHE_TTL_MS);
+				return text;
+			}
+		}
+	} catch {
+		// fall through to public AppView resolver
+	}
+
+	// 3. Fallback to Bluesky public identity resolver XRPC
+	try {
+		const apiRes = await fetch(
+			`https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle=${encodeURIComponent(handle)}`,
+			{
+				headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+				signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
+			}
+		);
+		if (apiRes.ok) {
+			const data = (await apiRes.json()) as { did?: string };
+			if (typeof data.did === 'string' && data.did.startsWith('did:')) {
+				setBoundedCache(handleToDidCache, handle, data.did, POSITIVE_CACHE_TTL_MS);
+				return data.did;
+			}
+		}
+	} catch {
+		// ignore
+	}
+
+	setBoundedCache(handleToDidCache, handle, null, NEGATIVE_CACHE_TTL_MS);
+	return null;
+}
+
+/**
+ * Resolve a DID to its ATProto handle with bidirectional verification.
+ * Reads `alsoKnownAs` from the DID document and verifies that resolving the
+ * claimed handle points back to the exact same DID. Returns `null` if unverified.
+ */
+export async function resolveDidToHandle(
+	did: string,
+	env?: RuntimeEnv | Partial<Env>
+): Promise<string | null> {
+	if (!did) return null;
+
+	if (isMockMode(env)) {
+		const mockHandle = resolveMockDidToHandle(did);
+		if (mockHandle) return mockHandle;
+	}
+
+	const cached = getCached(didToHandleCache, did);
+	if (cached !== undefined) return cached;
+
+	try {
+		const didDoc = await resolveDidDocument(did);
+		if (!didDoc?.alsoKnownAs?.length) {
+			setBoundedCache(didToHandleCache, did, null, NEGATIVE_CACHE_TTL_MS);
+			return null;
+		}
+
+		for (const uri of didDoc.alsoKnownAs) {
+			if (!uri.startsWith('at://')) continue;
+			const claimedHandle = uri.slice('at://'.length).trim().toLowerCase();
+			if (!claimedHandle) continue;
+
+			const resolvedDid = await resolveHandleToDid(claimedHandle, env);
+			if (resolvedDid === did) {
+				setBoundedCache(didToHandleCache, did, claimedHandle, POSITIVE_CACHE_TTL_MS);
+				return claimedHandle;
+			}
+		}
+
+		setBoundedCache(didToHandleCache, did, null, NEGATIVE_CACHE_TTL_MS);
+		return null;
+	} catch (error) {
+		console.error('Failed to resolve DID to handle:', error);
+		return null;
+	}
+}
+
+/**
+ * Resolve the HTTPS PDS service endpoint URL for a DID or handle.
+ */
+export async function resolvePdsEndpoint(
+	handleOrDid: string,
+	env?: RuntimeEnv | Partial<Env>
+): Promise<string | null> {
+	try {
+		const did = handleOrDid.startsWith('did:')
+			? handleOrDid
+			: await resolveHandleToDid(handleOrDid, env);
+		if (!did) return null;
+
+		const didDoc = await resolveDidDocument(did);
+		if (!didDoc?.service) return null;
+
+		const pdsService = didDoc.service.find(
+			(s) =>
+				s.type === 'AtprotoPersonalDataServer' ||
+				s.id === '#atproto_pds' ||
+				s.id === `${did}#atproto_pds`
+		);
+
+		if (!pdsService || typeof pdsService.serviceEndpoint !== 'string') {
+			return null;
+		}
+
+		const parsed = new URL(pdsService.serviceEndpoint);
+		return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+			? parsed.origin
+			: null;
+	} catch (error) {
+		console.error('Failed to resolve PDS endpoint:', error);
+		return null;
+	}
+}
+
+/** Alias preserved for backwards compatibility. */
+export const resolvePds = resolvePdsEndpoint;
+
+export async function getAgentForHandle(
+	handleOrDid: string,
+	env?: RuntimeEnv | Partial<Env>
+): Promise<AtpAgent | null> {
+	const pdsUrl = await resolvePdsEndpoint(handleOrDid, env);
+	if (!pdsUrl) return null;
+	return new AtpAgent({ service: pdsUrl });
+}

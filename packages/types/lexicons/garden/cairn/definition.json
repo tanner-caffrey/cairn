@@ -47,9 +47,23 @@
           },
           "visibility": {
             "type": "string",
-            "knownValues": ["public", "unlisted"],
+            "knownValues": ["public", "unlisted", "private"],
             "default": "public",
-            "description": "Cairn visibility (default: public)"
+            "description": "Cairn visibility (default: public; private uses ATProto Spaces)"
+          },
+          "allowPrivateTokens": {
+            "type": "boolean",
+            "description": "Whether visitors can leave private tokens visible only to the raiser and themselves"
+          },
+          "spaceUri": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "ATProto Space URI (at:space/...) for invite-only / circle cairns"
+          },
+          "privateTokensSpaceUri": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "ATProto Space URI (at:space/...) for raiser-only private tokens"
           },
           "moderation": {
             "type": "ref",

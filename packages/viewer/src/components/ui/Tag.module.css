@@ -1,9 +1,0 @@
-.tag {
-  display: inline-block;
-  padding: var(--space-1) var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--cairn-accent, var(--color-text-muted));
-  border: 1px solid var(--cairn-accent, var(--color-bg-deep));
-  letter-spacing: 0.02em;
-}

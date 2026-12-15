@@ -89,6 +89,26 @@ describe('@cairn-garden/types', () => {
     expect(garden.cairn.history.$safeValidate(historyRecord).success).toBe(true)
   })
 
+  it('validates garden.cairn.definition with Spaces fields and garden.cairn.visit with reflection', () => {
+    const privateCairn = garden.cairn.definition.$build({
+      name: 'family-hearth',
+      title: 'Family Hearth',
+      visibility: 'private',
+      allowPrivateTokens: true,
+      spaceUri: 'at:space/did:plc:creator123/garden.cairn.space/3k2a',
+      privateTokensSpaceUri: 'at:space/did:plc:creator123/garden.cairn.privateTokens/3k2b',
+      createdAt: '2026-12-14T00:00:00.000Z',
+    })
+    expect(garden.cairn.definition.$safeValidate(privateCairn).success).toBe(true)
+
+    const privateVisit = garden.cairn.visit.$build({
+      cairn: 'at://did:plc:creator123/garden.cairn.definition/3k2a',
+      reflection: 'Sat quietly by the moss for ten minutes.',
+      createdAt: '2026-12-14T00:00:00.000Z',
+    })
+    expect(garden.cairn.visit.$safeValidate(privateVisit).success).toBe(true)
+  })
+
   it('validates garden.cairn.tokenDisplay records', () => {
     const displayRecord = garden.cairn.tokenDisplay.$build({
       cairn: 'at://did:plc:creator123/garden.cairn.definition/3k2a',

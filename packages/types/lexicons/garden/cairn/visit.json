@@ -15,6 +15,11 @@
             "format": "at-uri",
             "description": "Reference to the cairn definition"
           },
+          "reflection": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Optional personal reflection recorded with a private journal visit"
+          },
           "createdAt": {
             "type": "string",
             "format": "datetime",

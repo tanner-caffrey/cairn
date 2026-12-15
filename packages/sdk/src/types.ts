@@ -1,4 +1,7 @@
 import type { AtpAgent, Agent } from '@atproto/api'
+import type { SpaceClient } from '@atproto/lex-space'
+
+export type CairnVisibility = 'public' | 'unlisted' | 'private'
 
 export interface CharmConfig {
   enabled?: boolean
@@ -50,7 +53,10 @@ export interface CairnDefinition {
   imagery?: BlobRef
   imageAlt?: string
   tags?: string[]
-  visibility?: 'public' | 'unlisted'
+  visibility?: CairnVisibility
+  allowPrivateTokens?: boolean
+  spaceUri?: string
+  privateTokensSpaceUri?: string
   moderation?: ModerationConfig
   tokenConfig?: TokenConfig
   charmConfig?: CharmConfig
@@ -61,6 +67,7 @@ export interface CairnDefinition {
 export interface CairnVisit {
   $type: 'garden.cairn.visit'
   cairn: string
+  reflection?: string
   createdAt: string
 }
 
@@ -114,8 +121,24 @@ export type ParsedAtUri =
       rkey: string
     }
 
+/**
+ * Authenticated lex-client compatible agent (such as an ATProto OAuthSession)
+ * used by `@atproto/lex-space` `SpaceClient` and `SpaceManager`.
+ */
+export interface SpaceAccountAgent {
+  readonly did: `did:${string}:${string}`
+  fetchHandler: (path: `/${string}`, init: RequestInit) => Promise<Response>
+}
+
 export interface CairnAgentOptions {
   agent: Agent | AtpAgent
+  /**
+   * Optional authenticated lex-client AccountAgent (e.g. OAuthSession) for ATProto Spaces.
+   * When omitted, CairnAgent attempts to extract it from `agent.sessionManager` automatically.
+   */
+  spaceAgent?: SpaceAccountAgent
+  /** Optional `@atproto/lex-space` options (custom fetch, didResolver, attestation provider, etc.). */
+  spaceOptions?: SpaceClient.Options
 }
 
 export interface CreateCairnInput {
@@ -125,7 +148,10 @@ export interface CreateCairnInput {
   imagery?: BlobRef
   imageAlt?: string
   tags?: string[]
-  visibility?: 'public' | 'unlisted'
+  visibility?: CairnVisibility
+  allowPrivateTokens?: boolean
+  spaceUri?: string
+  privateTokensSpaceUri?: string
   moderation?: ModerationConfig
   tokenConfig?: TokenConfig
   charmConfig?: CharmConfig
@@ -138,7 +164,10 @@ export interface UpdateCairnInput {
   imagery?: BlobRef | null
   imageAlt?: string | null
   tags?: string[]
-  visibility?: 'public' | 'unlisted'
+  visibility?: CairnVisibility
+  allowPrivateTokens?: boolean
+  spaceUri?: string | null
+  privateTokensSpaceUri?: string | null
   moderation?: ModerationConfig
   tokenConfig?: TokenConfig
   charmConfig?: CharmConfig
@@ -147,6 +176,16 @@ export interface UpdateCairnInput {
 
 export interface LeaveTokenInput {
   content?: Record<string, unknown>
+}
+
+export interface RecordPrivateVisitOptions {
+  reflection?: string
+}
+
+export interface CircleMember {
+  did: string
+  read: boolean
+  write: boolean
 }
 
 export interface CairnRecord {
@@ -165,6 +204,21 @@ export interface TokenRecord {
   uri: string
   cid: string
   value: CairnToken
+}
+
+export interface PrivateTokenRecord {
+  uri: string
+  rkey: string
+  cid: string
+  authorDid: string
+  spaceUri: string
+  value: CairnToken
+}
+
+export interface CircleCairnResult {
+  spaceUri: string
+  cairn: CairnRecord
+  members: CircleMember[]
 }
 
 export interface CharmRecord {
@@ -188,4 +242,23 @@ export interface TokenDisplayRecord {
 export interface ListRecordsResponse<T> {
   records: T[]
   cursor?: string
+}
+
+export interface CairnUserDataExport {
+  exportedAt: string
+  did: string
+  cairns: CairnRecord[]
+  visits: VisitRecord[]
+  tokens: TokenRecord[]
+  charm: CharmRecord | null
+  charmHistory: HistoryRecord[]
+  tokenDisplays: TokenDisplayRecord[]
+  spacesSupported: boolean
+  privateData?: {
+    journalSpaceUri: string
+    visits: VisitRecord[]
+    charm: CharmRecord | null
+    charmHistory: HistoryRecord[]
+    tokenDisplays: TokenDisplayRecord[]
+  }
 }

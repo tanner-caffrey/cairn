@@ -48,6 +48,21 @@ describe('parseAtUri', () => {
     })
   })
 
+  it('parses 6-segment at:space record URIs without throwing', () => {
+    const parsed = parseAtUri(
+      'at:space/did:plc:abc123/garden.cairn.space/3kskey/garden.cairn.definition/self'
+    )
+    expect(parsed).toEqual({
+      isSpace: true,
+      authority: 'did:plc:abc123',
+      type: 'garden.cairn.space',
+      skey: '3kskey',
+      repo: 'did:plc:abc123',
+      collection: 'garden.cairn.definition',
+      rkey: 'self',
+    })
+  })
+
   it('throws on invalid URIs', () => {
     expect(() => parseAtUri('https://example.com/foo')).toThrow('Invalid AT URI')
     expect(() => parseAtUri('at://did:plc:abc123/only-two')).toThrow('Invalid AT URI')

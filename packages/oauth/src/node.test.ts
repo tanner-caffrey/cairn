@@ -2,6 +2,9 @@ import { generateKeyPairSync } from 'node:crypto'
 import { describe, it, expect } from 'vitest'
 import {
   CAIRN_OAUTH_SCOPE,
+  CAIRN_SPACES_OAUTH_SCOPE,
+  CAIRN_FULL_OAUTH_SCOPE,
+  createFetchHandleResolver,
   createMemoryStore,
   createNodeOAuthClient,
   type NodeSavedSession,
@@ -34,6 +37,22 @@ describe('CAIRN_OAUTH_SCOPE', () => {
     expect(scopes).toContain('repo:garden.cairn.tokenDisplay')
     expect(scopes).not.toContain('transition:generic')
     expect(CAIRN_OAUTH_SCOPE).not.toContain('blessing')
+    expect(CAIRN_OAUTH_SCOPE).not.toContain('space:')
+  })
+
+  it('exports separate explicit-collection Spaces scopes and combined full scope', () => {
+    const spaceScopes = CAIRN_SPACES_OAUTH_SCOPE.split(' ')
+    expect(spaceScopes).toHaveLength(3)
+    expect(spaceScopes[0]).toContain('space:garden.cairn.journal?')
+    expect(spaceScopes[0]).toContain('collection=garden.cairn.visit')
+    expect(spaceScopes[0]).toContain('collection=garden.cairn.charm')
+    expect(spaceScopes[0]).toContain('collection=garden.cairn.tokenDisplay')
+    expect(spaceScopes[0]).toContain('action=manage')
+    expect(spaceScopes[1]).toContain('space:garden.cairn.privateTokens?authority=*')
+    expect(spaceScopes[1]).toContain('collection=garden.cairn.token')
+    expect(spaceScopes[2]).toContain('space:garden.cairn.space?authority=*')
+    expect(spaceScopes[2]).toContain('collection=garden.cairn.definition')
+    expect(CAIRN_FULL_OAUTH_SCOPE).toBe(`${CAIRN_OAUTH_SCOPE} ${CAIRN_SPACES_OAUTH_SCOPE}`)
   })
 })
 
@@ -137,5 +156,37 @@ describe('CairnNodeOAuthClient', () => {
 
     const jwks = await client.getJwks()
     expect(jwks.keys).toEqual([])
+  })
+})
+
+describe('createFetchHandleResolver', () => {
+  it('resolves handles via DoH TXT, .well-known fallback, and XRPC fallback', async () => {
+    const validDid = 'did:plc:z72i7hdynmk6r22z27h6tvur'
+
+    // 1. DoH TXT success
+    const dohResolver = createFetchHandleResolver(async () =>
+      new Response(JSON.stringify({ Answer: [{ data: `"did=${validDid}"` }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    )
+    expect(await dohResolver.resolve('bsky.app')).toBe(validDid)
+
+    // 2. .well-known fallback when DoH has no answer
+    const wellKnownResolver = createFetchHandleResolver(async (input) => {
+      const url = String(input)
+      if (url.includes('cloudflare-dns.com')) {
+        return new Response(JSON.stringify({ Answer: [] }), { status: 200 })
+      }
+      if (url.includes('/.well-known/atproto-did')) {
+        return new Response(`${validDid}\n`, { status: 200 })
+      }
+      return new Response('not found', { status: 404 })
+    })
+    expect(await wellKnownResolver.resolve('@alice.example.com')).toBe(validDid)
+
+    // 3. Returns null cleanly when all sources miss
+    const missResolver = createFetchHandleResolver(async () => new Response('', { status: 404 }))
+    expect(await missResolver.resolve('missing.example')).toBeNull()
   })
 })
